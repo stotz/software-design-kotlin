@@ -50,7 +50,7 @@ flowchart LR
 | Event-driven | Decoupling, high load | Hard to trace, eventual consistency | FundArch ch. 15 |
 | Microservices | Independent teams and releases | Operations, distributed data | FundArch ch. 18, LDDD ch. 14 |
 
-**Read:** FundArch ch. 19 (choosing a style)
+**Read:** FundArch ch. 19 (choosing a style) | the classic forms with drawbacks and code: [21.1](21-architecture-and-resource-patterns.md#211-architecture-patterns-today)
 
 ## 5.5 Splitting a system
 

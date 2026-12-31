@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Module `concurrency`: protected account in three forms, transfer with fixed lock order, parallel limit, time limit for blocking calls, and two services that block each other
 - `Money.minus`
 - Profiles of POSA2 and POSA4 for the chapters on concurrency
+- Architecture patterns of POSA1 and resource patterns of POSA3 with drawbacks, tested code and a checklist
+- Profiles of POSA1 and POSA3
 - Ten review exercises with solutions
 - Solutions for failures with `async`, pipeline with fan-out and fan-in, first answer wins, and events that must arrive
 - Profile of *Kotlin Design Patterns and Best Practices*

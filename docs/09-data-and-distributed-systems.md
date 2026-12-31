@@ -15,6 +15,8 @@
 | Data ownership | Each piece of data has exactly one owning service | HardParts ch. 9 |
 | Distributed reads | Call, replicate or cache. Each has a price | HardParts ch. 10 |
 
+**See:** several participants with one result in [21.11](21-architecture-and-resource-patterns.md#2111-several-participants-one-result)
+
 **Remember:** A timeout does not tell you whether the operation was executed.
 
 ---

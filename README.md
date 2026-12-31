@@ -126,6 +126,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Example project](docs/18-example-project.md)
 - [Threads, virtual threads and coroutines](docs/19-threads-and-coroutines.md)
 - [Review exercises](docs/20-review-exercises.md)
+- [Architecture and resource patterns](docs/21-architecture-and-resource-patterns.md)
 
 **Reference**
 

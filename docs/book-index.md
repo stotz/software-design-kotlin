@@ -43,10 +43,10 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 | Legacy | Working Effectively with Legacy Code - Feathers | 2004 | ✅ |
 | MMM | The Mythical Man-Month - Brooks | Anniversary, 1995 | ✅ |
 | ModernCpp | Modern C++ Design - Alexandrescu | 2001 | ✅ |
-| POSA1 | A System of Patterns - Buschmann et al. | 1996 | ✅ |
-| POSA2 | Patterns for Concurrent and Networked Objects - Schmidt et al. | 2000 | ✅ |
-| POSA3 | Patterns for Resource Management - Kircher, Jain | 2004 | ✅ |
-| POSA4 | A Pattern Language for Distributed Computing - Buschmann, Henney, Schmidt | 2007 | ✅ |
+| POSA1 | A System of Patterns - Buschmann et al. | 1996 | 📖 |
+| POSA2 | Patterns for Concurrent and Networked Objects - Schmidt et al. | 2000 | 📖 |
+| POSA3 | Patterns for Resource Management - Kircher, Jain | 2004 | 📖 |
+| POSA4 | A Pattern Language for Distributed Computing - Buschmann, Henney, Schmidt | 2007 | 📖 |
 | POSA5 | On Patterns and Pattern Languages - Buschmann, Henney, Schmidt | 2007 | ✅ |
 | PragProg | The Pragmatic Programmer - Thomas, Hunt | 20th Anniversary, 2019 | ✅ |
 | Refactoring | Refactoring - Fowler | 2nd, 2018 | ✅ |

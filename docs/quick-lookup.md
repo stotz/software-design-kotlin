@@ -32,6 +32,10 @@
 | How do I spread work over several workers? | see [17.23](17-kotlin-solutions.md#1723-pipeline-fan-out-and-fan-in) |
 | How do I take the fastest answer? | see [17.24](17-kotlin-solutions.md#1724-first-answer-wins) |
 | Which flow loses no events? | see [17.25](17-kotlin-solutions.md#1725-events-that-must-arrive) |
+| How large should my connection pool be? | see [21.8](21-architecture-and-resource-patterns.md#218-pool) |
+| May I cache this? | see [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor) |
+| What do I do with bad lines in a file? | see [21.3](21-architecture-and-resource-patterns.md#213-pipeline-with-bad-records) |
+| Do I need two-phase commit? | see [21.11](21-architecture-and-resource-patterns.md#2111-several-participants-one-result) |
 | How do I practise reviewing? | see [20](20-review-exercises.md) |
 | Can my services block each other? | see [19.7](19-threads-and-coroutines.md#197-distributed-deadlocks) |
 

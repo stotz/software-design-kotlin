@@ -34,6 +34,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 18. [Example project](18-example-project.md)
 19. [Threads, virtual threads and coroutines](19-threads-and-coroutines.md)
 20. [Review exercises](20-review-exercises.md)
+21. [Architecture and resource patterns](21-architecture-and-resource-patterns.md)
 
 ## Reference
 

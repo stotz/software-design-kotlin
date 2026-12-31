@@ -98,6 +98,8 @@
 
 ## 6.4 POSA patterns worth knowing well
 
+The architecture patterns (POSA1) and the resource patterns (POSA3), with drawbacks, code and today's form, are in [21](21-architecture-and-resource-patterns.md).
+
 The patterns on concurrency and synchronization, with their drawbacks and today's form, are in [19.3](19-threads-and-coroutines.md#193-the-posa-patterns-today).
 
 - **Layers:** each layer uses only the one below. Clear structure, but changes may ripple through all layers.
@@ -120,7 +122,7 @@ The patterns on concurrency and synchronization, with their drawbacks and today'
 | Splitting components | POSA4 ch. 13 |
 | Concurrency and synchronization | POSA4 ch. 15-16, see [19.3](19-threads-and-coroutines.md#193-the-posa-patterns-today) |
 | Adaptation and extension | POSA4 ch. 18 |
-| Resource management | POSA4 ch. 20 |
+| Resource management | POSA4 ch. 20, see [21.6](21-architecture-and-resource-patterns.md#216-choosing-a-resource-pattern) |
 | Database access | POSA4 ch. 21 |
 
 A worked example (warehouse management) runs through POSA4 ch. 4-7.
@@ -162,6 +164,7 @@ A worked example (warehouse management) runs through POSA4 ch. 4-7.
 | Pipeline, Fan-Out, Fan-In | One worker is too slow for a stream of items | Order is lost, buffers need limits | [17.23](17-kotlin-solutions.md#1723-pipeline-fan-out-and-fan-in) |
 | Racing | One slow source determines the answer time | Multiplies the load. Only for reading | [17.24](17-kotlin-solutions.md#1724-first-answer-wins) |
 | Barrier | Continue only when several results are there | Waits for the slowest | `awaitAll` in a `coroutineScope`, [17.22](17-kotlin-solutions.md#1722-failures-with-async) |
+| Pool, Cache, Lease | Expensive or limited resources, users that vanish | Limits, waiting time and age must be decided | [21.6](21-architecture-and-resource-patterns.md#216-choosing-a-resource-pattern) |
 | Structured concurrency | Leaked tasks, lost errors | Every task needs an owner | [10.4](10-concurrency.md#104-coroutines-and-structured-concurrency) |
 
 ## 6.8 Patterns and coroutines

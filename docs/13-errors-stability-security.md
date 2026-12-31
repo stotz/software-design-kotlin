@@ -24,7 +24,9 @@
 | Fail fast | Rejects early instead of queuing |
 | Back pressure | Slows down the producer |
 
-**Remember:** Retries without limit and backoff make an outage worse.
+**Remember**
+- Retries without limit and backoff make an outage worse.
+- A pool needs an upper limit and a waiting time, see [21.8](21-architecture-and-resource-patterns.md#218-pool).
 
 **Read:** ReleaseIt ch. 4-5 | ReleaseIt ch. 17 (chaos engineering)
 

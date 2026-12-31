@@ -184,6 +184,32 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 
 **Skim or skip:** sample code, Flyweight, Interpreter, appendices
 
+## POSA1 - A System of Patterns (1996)
+
+**Basis:** consequences of the patterns in chapters 2 and 3, the implementation of Layers, Pipes and Filters (in parts), error handling of Broker, and Publisher-Subscriber in full. Not read: most implementation sections and examples, chapter 4 beyond its introduction, chapters 5 to 8.
+
+**In short:** The book that made architecture patterns a topic. Worth reading for the reasons and drawbacks, not for the code. For choosing a style today FundArch is better.
+
+**Strengths**
+- Names the price of every pattern, often more openly than newer books. Error handling in Pipes and Filters (p. 53) and the limits of parallel stages are examples.
+- Rules for layers that still help: handle errors low, translate them on the way up, keep lower layers slim (p. 31).
+- Explains push and pull for events, and a buffer with one reading position per consumer (p. 339). Both are current again.
+- Compares neighbouring patterns, for example Broker with Forwarder-Receiver and Client-Dispatcher-Server.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Layers, p. 31 | Technical layers for the whole system. Splitting by domain does not appear | [5.3](05-architecture.md#53-dependency-rule-clean-hexagonal-onion), [21.1](21-architecture-and-resource-patterns.md#211-architecture-patterns-today) |
+| Broker, p. 99 | Suggests repeating requests and mentions "at most once" only briefly | Idempotency, see [8.3](08-integration-and-messaging.md#83-idempotency) |
+| Model-View-Controller, p. 125, Presentation-Abstraction-Control, p. 145 | Written for desktop interfaces of the time | One-way data flow with immutable state |
+| Reflection, p. 193 | Presents changing a running system as easy, before the drawbacks follow | Sealed types, configuration, generated code |
+| Consequences in general | Efficiency is measured in indirections. Operation, monitoring and security hardly appear | ReleaseIt, SecDesign |
+
+**Read first:** Layers, Pipes and Filters, Publisher-Subscriber, each Problem and Consequences
+
+**Skim or skip:** Presentation-Abstraction-Control, View Handler, Blackboard unless you have exactly this problem | code examples in C++ and Smalltalk
+
 ## POSA2 - Patterns for Concurrent and Networked Objects (2000)
 
 **Basis:** problem, solution, consequences and parts of the variants of the 13 patterns in chapters 3 to 5. Not read: implementation sections, chapters 1, 2, 6 to 8.
@@ -209,6 +235,35 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 **Read first:** consequences of Monitor Object, Active Object and Half-Sync/Half-Async, then Thread-Safe Interface
 
 **Skim or skip:** implementation sections, Leader/Followers and Asynchronous Completion Token unless you build middleware
+
+## POSA3 - Patterns for Resource Management (2004)
+
+**Basis:** consequences of all ten patterns, problem and solution of most of them, implementation sections except Lookup and Partial Acquisition, chapter 5. Not read: the case studies in chapters 6 and 7, chapters 8 and 9.
+
+**In short:** Short, and the only volume about a topic that everyone meets: connections, caches, memory. The order acquire, keep, release is excellent. The code is too simple and leaves out the difficult part.
+
+**Strengths**
+- Gives a common vocabulary for decisions that are otherwise made by accident: early or late, pool or cache, who releases.
+- Separates pool and cache by one clear question: does it matter which one you get?
+- Advises to improve the acquisition itself before adding a cache.
+- The patterns refer to each other, for example a cache with an evictor, a pool that is filled early.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Pooling, ch. 3 | The text demands a maximum, the code opens a new connection every time. Nothing on waiting, exhaustion or checking connections (by reading) | [21.8](21-architecture-and-resource-patterns.md#218-pool) |
+| Caching, ch. 3 | The entry stays in the map while it is in use. Two users get the same connection (rebuilt and tested). Map without protection | [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor) |
+| Lazy Acquisition, ch. 2 | Flag checked without a lock. The remark on several threads appears only under Known Uses | [17.20](17-kotlin-solutions.md#1720-singleton-and-double-checked-locking) |
+| Leasing, ch. 4 | No word on a holder that continues after its lease has expired, although it calls the release safe | [21.10](21-architecture-and-resource-patterns.md#2110-lease) |
+| Coordinator, ch. 3 | Promises that all or none complete. A crash of the coordinator is missing, and "three-phase commit" means undoing after the commit | [21.11](21-architecture-and-resource-patterns.md#2111-several-participants-one-result) |
+| Resource Lifecycle Manager, ch. 3 | Recommends Singleton if there is only one | Composition root, see [4.3](04-solid-ioc-di.md#43-di-patterns) |
+
+**Missing:** behavior under overload, idempotency, sizes and measured values
+
+**Read first:** Pooling, Caching, Leasing, then chapter 5 with its four steps
+
+**Skim or skip:** Lookup (task of the platform today), case studies on mobile networks
 
 ## POSA4 - A Pattern Language for Distributed Computing (2007)
 
