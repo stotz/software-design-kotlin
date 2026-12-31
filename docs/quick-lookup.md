@@ -28,6 +28,11 @@
 | Threads, virtual threads or coroutines? | see [19.2](19-threads-and-coroutines.md#192-choosing) |
 | Do I need a lock here, and which one? | see [19.4](19-threads-and-coroutines.md#194-protecting-state), [19.5](19-threads-and-coroutines.md#195-rules-for-locks-and-mutex) |
 | Why does nothing move any more? | see [19.6](19-threads-and-coroutines.md#196-finding-the-problem) |
+| How do I combine several parallel results? | see [17.22](17-kotlin-solutions.md#1722-failures-with-async) |
+| How do I spread work over several workers? | see [17.23](17-kotlin-solutions.md#1723-pipeline-fan-out-and-fan-in) |
+| How do I take the fastest answer? | see [17.24](17-kotlin-solutions.md#1724-first-answer-wins) |
+| Which flow loses no events? | see [17.25](17-kotlin-solutions.md#1725-events-that-must-arrive) |
+| How do I practise reviewing? | see [20](20-review-exercises.md) |
 | Can my services block each other? | see [19.7](19-threads-and-coroutines.md#197-distributed-deadlocks) |
 
 ---

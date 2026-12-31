@@ -8,7 +8,7 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 
 - ✅ checked against a published table of contents, fully or in most parts
 - 📖 references taken from the book itself, key statements compared with the text of the relevant chapters
-- 📚 read completely, see [Book profiles](book-profiles.md)
+- 📚 read completely or nearly so, see [Book profiles](book-profiles.md)
 - 📝 written from general knowledge, not checked. Verify the number in the book and update the status
 
 | Short name | Book | Edition | Status |
@@ -38,6 +38,7 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 | KtCoroutines | Kotlin Coroutines: Deep Dive - Moskala | **4th, Dec 2026** | 📚 |
 | KtEssentials | Kotlin Essentials - Moskala | 2nd, Dec 2026 | 📖 |
 | KtFunctional | Functional Kotlin - Moskala | 2nd, Dec 2026 | 📖 |
+| KtPatterns | Kotlin Design Patterns and Best Practices - Soshin | 3rd, 2024. Pages of the PDF edition | 📚 |
 | LDDD | Learning Domain-Driven Design - Khononov | 2021 | ✅ |
 | Legacy | Working Effectively with Legacy Code - Feathers | 2004 | ✅ |
 | MMM | The Mythical Man-Month - Brooks | Anniversary, 1995 | ✅ |

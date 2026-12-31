@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Implemented. Approved on 2026-12-31. AC-12 and AC-14 stay open until `./gradlew build` has run with JDK 25
+- Status: Implemented. Approved on 2026-12-31. `./gradlew build` has passed with JDK 25, which confirms AC-12 and AC-14
 - Repositories: `software-design-kotlin`, new module `concurrency`
 
 ## Goal
@@ -78,7 +78,7 @@ Rejected alternatives:
 - AC-4, AC-10: "does not finish" is checked with a short real time limit. All threads are daemon threads or are interrupted at the end
 - AC-5: many repetitions. A passing test shows no error, it does not prove correctness
 - AC-9: real time, compared with a wide margin, for example a call of 1 s and a limit of 50 ms
-- AC-12: observes the JDK, not our code. It has been checked only with JDK 21 so far. If it fails with JDK 25, section 19.6 has to be corrected, not the code
+- AC-12: observes the JDK, not our code. Checked with JDK 21 and JDK 25. If it fails with a later JDK, section 19.6 has to be corrected, not the code
 - After the tests pass, the code is broken on purpose to check that a test fails
 
 **Where the criteria are tested**

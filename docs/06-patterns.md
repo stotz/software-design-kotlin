@@ -159,6 +159,9 @@ A worked example (warehouse management) runs through POSA4 ch. 4-7.
 | Constructor Injection, Composition Root | Hidden dependencies, Singleton | Wiring in one place grows | [4.3](04-solid-ioc-di.md#43-di-patterns) |
 | Retry, Timeout, Circuit Breaker, Bulkhead | Failures of other systems spread | Needs idempotency and tuning | [13.2](13-errors-stability-security.md#132-stability-in-production), [17.9](17-kotlin-solutions.md#179-retry-with-a-limit) |
 | Outbox, Idempotent Receiver, Saga | Lost or duplicated effects between systems | Additional tables, eventual consistency | [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager), [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once) |
+| Pipeline, Fan-Out, Fan-In | One worker is too slow for a stream of items | Order is lost, buffers need limits | [17.23](17-kotlin-solutions.md#1723-pipeline-fan-out-and-fan-in) |
+| Racing | One slow source determines the answer time | Multiplies the load. Only for reading | [17.24](17-kotlin-solutions.md#1724-first-answer-wins) |
+| Barrier | Continue only when several results are there | Waits for the slowest | `awaitAll` in a `coroutineScope`, [17.22](17-kotlin-solutions.md#1722-failures-with-async) |
 | Structured concurrency | Leaked tasks, lost errors | Every task needs an owner | [10.4](10-concurrency.md#104-coroutines-and-structured-concurrency) |
 
 ## 6.8 Patterns and coroutines

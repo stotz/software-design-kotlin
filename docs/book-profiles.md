@@ -99,6 +99,57 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 
 **Skim or skip:** Multiplatform and JavaScript p. 143-188 | Annotation processing p. 236 (kapt is in maintenance mode) | Compiler plugins p. 277 (good for understanding only)
 
+## KtPatterns - Kotlin Design Patterns and Best Practices (3rd, 2024)
+
+**Basis:** chapters 2 to 12 in full, chapter 1 (language basics) skimmed. **Page numbers are those of the PDF edition with 632 pages**, not the printed ones. Points marked "tested" were rebuilt in small programs with Kotlin 2.5, coroutines 1.8 and JVM 21. The Arrow, Ktor, Exposed and Vert.x parts were only read, not run.
+
+**In short:** A friendly tour from the GoF patterns to coroutines, Arrow and two web frameworks. Good for an overview and for names. The concurrency chapters contain mistakes that should not reach production, so check every example before using it.
+
+**Strengths**
+- Shows for each GoF pattern what Kotlin turns into a language feature, short and entertaining (ch. 2-4). Faster to read than GoF itself.
+- Chapter 8 collects concurrency patterns under common names: Deferred Value, Barrier, Scheduler, Pipeline, Fan-Out, Fan-In, Racing, Mutex, Sidekick. Few Kotlin books do that.
+- Explains the fixed lock order as a remedy for deadlocks, directly after the Mutex.
+- Good introduction to typed errors with Arrow, together with resources, retry schedules and circuit breaker (ch. 10).
+- Builds the same service with Ktor and with Vert.x, which makes the two styles comparable (ch. 11-12).
+
+**Weaknesses: concurrency**
+
+| Where | Problem | Better |
+|---|---|---|
+| p. 390-391, p. 327 | Function returns a `Deferred` from `coroutineScope`. Text says "almost instantaneously", but the scope waits first. Three such calls run one after the other (tested) | [20.3](20-review-exercises.md#203-three-calls-in-parallel) |
+| p. 327 | Says that a child failing in `coroutineScope` leaves its siblings alone. It cancels them (tested). The answers at the end of the book have it right | [17.22](17-kotlin-solutions.md#1722-failures-with-async) |
+| p. 312 | `awaitTermination` before `shutdown` always waits for the full limit (tested). The 20 seconds in the text are the limit, not the time of the work, which needs about 10 | [20.7](20-review-exercises.md#207-a-nightly-run-with-a-thread-pool) |
+| p. 323 | `withContext(Dispatchers.IO)` around a function that starts `async` on its own scope. The work stays on the dispatcher of that scope (tested) | Set the dispatcher in the function that blocks, see [10.4](10-concurrency.md#104-coroutines-and-structured-concurrency) |
+| p. 362 | Says that a cold flow waits until every subscriber has received the value. Each collector has its own run, a slow one does not hold up the others (tested) | [10.4](10-concurrency.md#104-coroutines-and-structured-concurrency) |
+| p. 376 | `offer` in `callbackFlow`. Does not compile with coroutines 1.8 (tested) | [17.8](17-kotlin-solutions.md#178-callback-api-as-flow) |
+| p. 405 | Fan-in: nobody closes the result channel, the program does not end (tested) | [17.23](17-kotlin-solutions.md#1723-pipeline-fan-out-and-fan-in) |
+| p. 408-409 | Racing with `select`: the loser is not cancelled and keeps the scope open, and a quick failure defeats a slower answer (tested) | [17.24](17-kotlin-solutions.md#1724-first-answer-wins) |
+| p. 410 | Recommends racing for load balancing. It multiplies the load | One request to one instance, or a hedged request |
+| p. 413 | `lock` inside the `try`. If the waiting coroutine is cancelled, `finally` releases a lock that **another** coroutine holds (tested). The book then shows `withLock`, which is right | [19.5](19-threads-and-coroutines.md#195-rules-for-locks-and-mutex) |
+| p. 479 | Presents `CyclicBarrier` as a means to limit concurrency. All calls start at once, only the end is synchronized (tested with the one of the JDK: 24 of 24 in parallel) | `Semaphore`, see [17.10](17-kotlin-solutions.md#1710-bounded-processing) |
+| p. 482-483 | Transactional variable around a mutable list that is changed in place. A rollback or a retry cannot undo that (by reading) | Immutable content, see [20.9](20-review-exercises.md#209-open-payments-on-a-screen) |
+| p. 510-536 | Blocking JDBC transactions directly in Ktor handlers. The warning about blocking the event loop comes only in the Vert.x chapter, p. 560 (by reading) | `withContext(Dispatchers.IO)` or a suspending transaction |
+
+**Weaknesses: other parts**
+
+| Where | Problem | Better |
+|---|---|---|
+| p. 209-210, p. 579 | Sealed types: first "different modules or files", then "same file". Correct is: same module and same package, any file (files tested) | Kotlin documentation |
+| p. 211 | Explains `internal` as visible in the package. It is the module | [3](03-boundaries-and-coupling.md) |
+| p. 147-148, p. 470, p. 475 | Limits off by one: 15 characters are rejected although allowed, and a full box takes one more (comparison tested) | [20.1](20-review-exercises.md#201-a-batch-with-a-limit) |
+| p. 147 | Decorator with `by` without the trap of functions that slip past it | [20.4](20-review-exercises.md#204-counting-with-a-decorator) |
+| p. 455-460, p. 470 | Context receivers. Removed from the language, in Kotlin 2.5 the option has no effect and the code does not compile (tested) | Context parameters, see [16.5](16-kotlin-in-practice.md#165-context-parameters) |
+| p. 474 | Calls the type of Arrow `Optional` and shows the methods of the Java class. In Arrow it is `Option`, while `Optional` belongs to the optics | Arrow documentation |
+| p. 490-492 | Saga within one process. After a crash nobody runs the compensation, and other transactions see the intermediate states (by reading) | Stored state of the saga, see [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager) |
+| p. 531 | Route for one ID returns all entries (by reading) | - |
+
+- **Versions:** coroutines 1.7.3, Arrow 1.2.1, Ktor 2.3.9, Vert.x 4.5.6. Newer major versions exist for the last three, so take the ideas and not the code.
+- **Missing:** testing of concurrent code, idempotency, outbox, virtual threads as an alternative.
+
+**Read first:** ch. 8 for the names and pictures, then ch. 10 for typed errors
+
+**Skim or skip:** ch. 1 | ch. 2-4 if GoF is known | ch. 6-7 (use KtCoroutines) | ch. 11-12 (use the documentation of the current versions)
+
 ## GoF - Design Patterns (1994)
 
 **Basis:** chapter 1, the sections Applicability, Consequences, Implementation and Related Patterns of all 23 patterns, and the discussions in chapters 3 to 6. Not read: the case study in chapter 2 and the sample code.

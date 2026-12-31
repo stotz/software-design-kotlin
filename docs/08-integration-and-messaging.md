@@ -56,7 +56,10 @@ flowchart TB
     classDef done fill:#f1f5f9,stroke:#475569,color:#0f172a
 ```
 
-**Remember:** Compensation is a business decision, not a technical rollback.
+**Remember**
+- Compensation is a business decision, not a technical rollback.
+- A saga needs stored state. A library that keeps the steps only in memory compensates after an exception, but not after a crash.
+- Between the steps others see intermediate states. Decide which of them are acceptable, for example a reserved amount.
 
 **Read:** LDDD ch. 9 | HardParts ch. 11-12
 

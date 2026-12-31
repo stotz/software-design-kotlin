@@ -33,6 +33,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 17. [Kotlin solutions](17-kotlin-solutions.md)
 18. [Example project](18-example-project.md)
 19. [Threads, virtual threads and coroutines](19-threads-and-coroutines.md)
+20. [Review exercises](20-review-exercises.md)
 
 ## Reference
 

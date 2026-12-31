@@ -26,6 +26,10 @@ Concrete replacements for the weak spots listed in the [book profiles](book-prof
 | Classic pattern needs too many classes | [17.19](#1719-gof-patterns-in-short-form) |
 | Observer or remote call with coroutines | [17.21](#1721-patterns-with-coroutines) |
 | Exactly one instance is needed | [17.20](#1720-singleton-and-double-checked-locking) |
+| Failure in `async` disappears or stops everything | [17.22](#1722-failures-with-async) |
+| Several workers, one result stream | [17.23](#1723-pipeline-fan-out-and-fan-in) |
+| The fastest of several sources counts | [17.24](#1724-first-answer-wins) |
+| Event gets lost between sender and receiver | [17.25](#1725-events-that-must-arrive) |
 
 ## 17.1 Money type
 
@@ -833,6 +837,148 @@ A timeout does not mean "not executed". For payments the result is unknown and h
 The limit works only if the inner sender suspends. A call that blocks its thread is not interrupted.
 
 **Code:** [SuspendingSender.kt](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/decorator/coroutines/SuspendingSender.kt)
+
+## 17.22 Failures with async
+
+**Problem:** A failure in `async` goes two ways: to the caller of `await`, and to the scope. Which one counts depends on the scope.
+
+| Situation | Result (tested) |
+|---|---|
+| `async` in `coroutineScope`, `await` inside `try`/`catch` | The scope fails anyway and cancels the siblings |
+| `async` in `coroutineScope`, never awaited | The scope fails |
+| `async` in `supervisorScope`, `await` inside `try`/`catch` | Handled. The siblings go on |
+| `async` in `supervisorScope`, never awaited | **The failure disappears silently** |
+| Failure handled inside the `async` | Nothing leaves it. Works in every scope |
+
+**Rule:** Is the result necessary? Then `coroutineScope`, and let it fail. Is it optional? Then handle the failure inside the `async`:
+
+```kotlin
+suspend fun <T> optional(block: suspend () -> T): T? =
+    try {
+        block()
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive() // our own cancellation is not a failure of the block
+        null
+    }
+
+suspend fun <A, B> required(first: suspend () -> A, second: suspend () -> B): Pair<A, B?> =
+    coroutineScope {
+        val a = async { first() }
+        val b = async { optional(second) }
+        a.await() to b.await()
+    }
+```
+
+**Remember**
+- Use `launch` if there is no result. A failure in `launch` is never silent.
+- `null` hides the reason. Log it, or return a result type if the caller has to distinguish.
+- `optional` also turns a time limit inside `block` into `null`. `suspendRunCatching` in [17.7](#177-catching-errors-in-suspending-code) passes it on. Choose deliberately.
+- `withTimeout` inside the `try`: the exception can be caught and the coroutine stays active. `withTimeout` around a function that swallows cancellation: the function continues with wrong data until it suspends again (tested).
+- A suspending function that returns a `Deferred` from `coroutineScope` has already waited for it, see [20.3](20-review-exercises.md#203-three-calls-in-parallel).
+
+## 17.23 Pipeline, fan-out and fan-in
+
+**Terms:** A pipeline connects stages, each works on the output of the one before. Fan-out: several workers take from one source. Fan-in: several workers deliver to one receiver.
+
+**Problem:** With channels built by hand, someone has to close each one and cancel each stage. Two typical results, both tested: the program waits forever for a result channel that nobody closes. Or the last stage is cancelled, the first stage still wants to send, and the surrounding scope never ends.
+
+With `Flow` both are solved by the library:
+
+```kotlin
+fun <T, R> Flow<T>.mapParallel(workers: Int, transform: suspend (T) -> R): Flow<R> {
+    require(workers > 0) { "At least one worker is needed" }
+    val source = this
+    return channelFlow {
+        val work = source.produceIn(this)                    // closes when the source ends
+        repeat(workers) {
+            launch { for (item in work) send(transform(item)) } // fan-out and fan-in
+        }
+    }                                                        // closes when all workers have finished
+}
+```
+
+A pipeline is then a chain of functions:
+
+```kotlin
+suspend fun importAll(
+    lines: Flow<String>,
+    parse: (String) -> Int,
+    check: suspend (Int) -> Boolean,
+): Int = lines
+    .map { parse(it) }
+    .mapParallel(workers = 8) { it to check(it) }
+    .filter { (_, valid) -> valid }
+    .count()
+```
+
+| Property | Behaviour (tested) |
+|---|---|
+| Order | Results arrive in the order of completion. Carry a number or key if the order matters |
+| Failure in one item | Stops everything and reaches the collector |
+| Collector ends early, for example `take(3)` | Source and workers are cancelled |
+| Slow collector | Workers wait, the source waits. The buffers are limited: with the default size, 152 elements had been taken from an endless source when 20 were processed |
+
+**Remember**
+- `flatMapMerge(concurrency = n)` does the same and is marked as experimental in the version tested.
+- Do not split a pipeline into coroutines for each stage by default. A stage that only calculates costs more for handing over than for working.
+- Payments of the same account must not overtake each other. Then distribute by key: one worker per group of accounts, not one common queue.
+- Everything is in memory. After a crash the items are gone, see [17.12](#1712-effects-that-must-happen-exactly-once).
+- Without results, `processAll` in [17.10](#1710-bounded-processing) is enough.
+
+**Read:** KtPatterns ch. 8 for the idea and the pictures, not for the implementation
+
+## 17.24 First answer wins
+
+**Problem:** Two sources deliver the same information, the faster one is wanted. `select` alone picks the first event. It neither cancels the loser nor handles a first event that is a failure. Both tested: the program does not end, and a quick failure defeats a good but slower answer.
+
+```kotlin
+suspend fun <T> firstSuccess(vararg sources: suspend () -> T): T = coroutineScope {
+    require(sources.isNotEmpty()) { "At least one source is needed" }
+    val results = Channel<Result<T>>(sources.size)
+    for (source in sources) launch { results.send(attempt(source)) }
+
+    val failures = mutableListOf<Throwable>()
+    repeat(sources.size) {
+        results.receive()
+            .onSuccess { value ->
+                coroutineContext.cancelChildren() // the others are no longer needed
+                return@coroutineScope value
+            }
+            .onFailure { failures += it }
+    }
+    throw failures.first().apply { failures.drop(1).forEach(::addSuppressed) }
+}
+
+private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        Result.failure(e)
+    }
+```
+
+**Remember**
+- Only for reading. Never for a payment: the loser may already have been executed when it is cancelled.
+- A loser that blocks its thread is not cancelled, and `coroutineScope` waits for it. The answer then takes as long as the slowest source (tested).
+- It multiplies the load, and it does so most when the systems are already slow. It is not load balancing. A gentler form starts the second request only if the first has not answered after a while (hedged request).
+- If the sources may disagree, "fastest" is the wrong rule. Decide which one is right.
+
+## 17.25 Events that must arrive
+
+**Problem:** "Payment released" should be shown or processed exactly once. The kind of flow decides what gets lost.
+
+| Means | Without a receiver | Several receivers | After a crash |
+|---|---|---|---|
+| `SharedFlow` without replay | Lost (tested) | Each gets it | Lost |
+| `StateFlow` | Only the latest value remains | Each gets the latest | Lost |
+| `Channel` | Waits, or stays in the buffer (tested) | **Only one of them gets it** (tested) | Lost |
+| Table or outbox | Stays | Each with its own mark | Stays |
+
+**Remember**
+- For a message on a screen, model it as state: the state contains the message, and the screen confirms that it was shown. Then nothing depends on the right moment.
+- `Channel` with `receiveAsFlow()` is fine for exactly one receiver. If the receiver is cancelled between receiving and processing, the element is gone.
+- Bookings, notifications to customers and audit entries belong in a table, see [17.12](#1712-effects-that-must-happen-exactly-once) and [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager).
 
 ---
 

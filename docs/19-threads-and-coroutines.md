@@ -162,7 +162,7 @@ fun CoroutineScope.ledger(input: ReceiveChannel<Command>) = launch {
 | Call no foreign code while holding it: listeners, callbacks, overridable functions | They may take another lock, or call back |
 | Several locks: always in the same order | Prevents circular waiting |
 | Public functions lock, private ones do not | Prevents self-deadlock |
-| Always `withLock` | Releases the lock after an exception too |
+| Always `withLock` | Releases the lock after an exception too. By hand it goes wrong easily: with `mutex.lock()` inside the `try`, a coroutine that is cancelled while waiting releases the lock of another one (tested) |
 | Waiting should have a limit where a sensible reaction exists | `tryLock` with a time, `withTimeoutOrNull` around `Mutex.withLock` |
 | Check conditions in a loop after `wait` or `await` | A thread can wake up although the condition does not hold |
 
@@ -215,7 +215,7 @@ With `from.lock` before `to.lock`, two opposite transfers block each other (test
 
 ## 19.6 Finding the problem
 
-**Do not rely on automatic deadlock detection.** The JVM finds only some of them (tested):
+**Do not rely on automatic deadlock detection.** The JVM finds only some of them (tested with JDK 21). The first two rows are checked by [UnsafeTransferTest](../concurrency/src/test/kotlin/ch/typedef/design/concurrency/locks/UnsafeTransferTest.kt) for `ReentrantLock` and `findDeadlockedThreads`, and hold for JDK 25 as well:
 
 | Deadlock between | `findDeadlockedThreads` and `jcmd Thread.print` |
 |---|---|
@@ -307,6 +307,8 @@ If no row was changed, someone else was faster. Read again and decide again.
 - [ ] Is every queue limited, and what happens when it is full?
 - [ ] Who ends the task when the caller no longer needs it?
 - [ ] Can this service be called back by a system that it is waiting for?
+
+To practise: [review exercises](20-review-exercises.md)
 
 ---
 

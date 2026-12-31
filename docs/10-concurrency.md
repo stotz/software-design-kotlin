@@ -49,6 +49,7 @@
 **Cancellation and exceptions**
 - Cancellation is cooperative. Long loops without suspension need `ensureActive()` or `yield()`.
 - Never swallow `CancellationException`. A generic `catch (e: Exception)` and the standard `runCatching` both do this around suspending code.
+- `async` reports a failure to `await` and to its scope. In a `supervisorScope` it disappears if nobody calls `await`, see [17.22](17-kotlin-solutions.md#1722-failures-with-async).
 - `try`/`catch` around `launch` catches nothing from inside the coroutine. Catch inside it or around `coroutineScope`.
 - Suspending cleanup in `finally` needs `withContext(NonCancellable)`.
 
@@ -88,7 +89,9 @@
 
 > **Note:** JCIP is from 2006. The memory model and the reasoning remain valid, for new Kotlin code KtCoroutines is the practical guide. It covers virtual threads (Java 21+) only as a dispatcher for unavoidable blocking calls.
 
-**Kotlin solution:** see [17.5](17-kotlin-solutions.md#175-check-and-update-across-a-suspension) to [17.11](17-kotlin-solutions.md#1711-external-processes)
+**Kotlin solution:** see [17.5](17-kotlin-solutions.md#175-check-and-update-across-a-suspension) to [17.11](17-kotlin-solutions.md#1711-external-processes), and [17.21](17-kotlin-solutions.md#1721-patterns-with-coroutines) to [17.25](17-kotlin-solutions.md#1725-events-that-must-arrive)
+
+**Practice:** [review exercises](20-review-exercises.md)
 
 ---
 
