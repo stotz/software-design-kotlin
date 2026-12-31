@@ -12,3 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Overview of software design topics with book references, solutions in Kotlin and book profiles
 - Specification of the pilot with GoF patterns and dependency injection
 - Mermaid diagrams for architecture, outbox, choice of coroutines, state transitions, decorator, singleton and modules
+- Value objects `Money` and `PaymentId` in `domain`
+- Strategy, Decorator, State, Observer and Singleton in `patterns-gof`, in classic, Kotlin and coroutine form
+- Payment service with constructor injection and composition root in `di`
+- Architecture description with decisions
+- Dependencies `kotlinx-coroutines-core` and `kotlinx-coroutines-test` 1.11.0, only in `patterns-gof`
+
+### Removed
+
+- Generated `Greeter` examples

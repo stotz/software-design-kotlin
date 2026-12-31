@@ -12,6 +12,8 @@ dependencies {
     // api(...)            exposed to consumers of this library
     // implementation(...) internal to this module
     api(project(":domain"))
+    api(libs.kotlinx.coroutines.core) // StateFlow is part of the public API
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 // ============================================================================

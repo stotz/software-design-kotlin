@@ -132,6 +132,7 @@ Entry point: [documentation overview](docs/README.md)
 
 **Project**
 
+- [Architecture](docs/architecture.md)
 - [Specification: pilot](docs/spec_patterns_pilot.md)
 - [Changelog](CHANGELOG.md)
 

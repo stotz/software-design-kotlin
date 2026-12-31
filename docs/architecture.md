@@ -1,0 +1,64 @@
+# Architecture
+
+[Project](../README.md) | [Overview](README.md)
+
+How the example code is structured and why. The topics themselves are in the [overview](README.md).
+
+## Context
+
+The project is a collection of examples, not an application. It has no network, no database and no users of its API. All data is synthetic.
+
+## Modules
+
+| Module | Contains | Depends on |
+|---|---|---|
+| `domain` | Value objects shared by the examples | Only the standard library |
+| `patterns-gof` | GoF patterns, one package per pattern | `domain`, `kotlinx-coroutines-core` |
+| `di` | Payment service, its ports and adapters, composition root | `domain` |
+
+In `patterns-gof`, each pattern package has one subpackage per solution: `classic`, `kotlin`, `coroutines`. Types used by several solutions are in the pattern package itself.
+
+## Payment service in `di`
+
+```mermaid
+flowchart LR
+    root["CompositionRoot"]:::infra -. creates .-> service["PaymentService"]:::app
+    root -. creates .-> memory["InMemoryPaymentStore"]:::data
+    service --> store["PaymentStore<br/>interface"]:::app
+    service --> clock["Clock"]:::external
+    memory -- implements --> store
+
+    classDef infra fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef data fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef external fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+```
+
+The service knows only the interface. Only the composition root knows the implementation.
+
+**Submitting a payment**
+
+1. The amount must be positive.
+2. The clock and the cutoff time determine the value date.
+3. The store saves the payment if its id is new, in one atomic step.
+4. The result is `Accepted` or `Duplicate`.
+
+## Concurrency
+
+- Value objects, strategies, decorators and the service have no mutable state.
+- Whether a payment id is new is decided by the store in one step, not by the service.
+- Classes that are not thread-safe say so in their KDoc: `PaymentOrder` (classic) and `UnprotectedHolder`.
+
+## Decisions
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-31 | Expected failures are results, programming errors are exceptions | A rejected payment is a normal case. Mixed currencies are a mistake in the calling code |
+| 2026-12-31 | `Money` never rounds silently | `of` rejects too many decimals, `rounded` requires an explicit rule |
+| 2026-12-31 | Coroutines only in `patterns-gof` | The other modules contain nothing that waits |
+| 2026-12-31 | No DI container and no mocking framework | Constructors and in-memory adapters are enough and show the principle |
+| 2026-12-31 | Contract tests as abstract classes | Solutions with the same behavior must pass the same test |
+
+---
+
+[Project](../README.md) | [Overview](README.md)

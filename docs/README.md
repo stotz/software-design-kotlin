@@ -39,8 +39,9 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 - [Book index](book-index.md) - short names and editions
 - [Book profiles](book-profiles.md) - strengths and weaknesses of selected books
 
-## Specifications
+## Architecture and specifications
 
+- [Architecture of the example project](architecture.md)
 - [Pilot with GoF patterns and dependency injection](spec_patterns_pilot.md)
 
 ## Template for new entries

@@ -59,6 +59,8 @@ Only the composition root knows the concrete classes. The service knows interfac
 
 **Read:** DI-PPP ch. 4, 7 | CleanArch ch. 26 | EffKotlin ch. 5 (Item 35, also clock and ID generation as dependencies)
 
+**Code:** [PaymentService.kt](../di/src/main/kotlin/ch/typedef/design/di/PaymentService.kt) | [CompositionRoot.kt](../di/src/main/kotlin/ch/typedef/design/di/CompositionRoot.kt)
+
 ## 4.4 DI anti-patterns and smells
 
 | Problem | Why it hurts |

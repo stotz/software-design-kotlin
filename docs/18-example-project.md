@@ -42,7 +42,7 @@ dependencies {
 - `--latest` sets the update policy `@*` in the version catalog. Later updates: `gradleInit versions --check` and `versions --update`.
 - `enable_sbom=false`: example code is not shipped, so it needs no software bill of materials.
 - Each module gets its own package, for example `ch.typedef.design.patterns.gof`.
-- The generated `Greeter` and `GreeterTest` only prove that the build works. Remove them with the first real example.
+- The generated `Greeter` and `GreeterTest` only prove that the build works. They were removed with the first real example.
 
 **Why step 2:** gradleInit commits before a remote exists. An identity that Git selects by remote URL is not active at that moment, so the commit can carry the wrong author. Do this before step 3, because gradleInit stages the files of new modules and the amend would include them.
 
@@ -80,6 +80,20 @@ Green: exists. Grey and dashed: planned. The arrow means "depends on". `foundati
 
 Create a module only when its first example is written.
 
+**What exists**
+
+| Module | Example | Forms |
+|---|---|---|
+| `domain` | `Money`, `PaymentId` | Kotlin |
+| `patterns-gof` | Strategy: fee rules | Classic, Kotlin |
+| `patterns-gof` | Decorator: limit check, logging, time limit | Classic, Kotlin, coroutines |
+| `patterns-gof` | State: payment order | Classic, Kotlin |
+| `patterns-gof` | Observer: order status | Classic, coroutines |
+| `patterns-gof` | Singleton: holder and `object` | Classic, Kotlin |
+| `di` | Payment service with composition root | Kotlin |
+
+Structure and decisions: [architecture](architecture.md). Requirements: [specification](spec_patterns_pilot.md).
+
 ## 18.3 Rules for examples
 
 - One small, invented payment domain for all modules. Synthetic data only.
@@ -87,6 +101,7 @@ Create a module only when its first example is written.
 - Each pattern names advantages, disadvantages, the better alternative if there is one, and when the classic form is still the right choice.
 - Each pattern states how it behaves with several threads, see [6.9](06-patterns.md#69-gof-patterns-and-concurrency).
 - Solutions with the same behavior pass the same test. Where the behavior differs on purpose, a separate test shows the difference.
+- After the tests pass, break the code on purpose, for example `>` to `>=`, and check that a test fails. This found a gap that the coverage figure alone did not make obvious.
 - Patterns beyond GoF ([6.7](06-patterns.md#67-patterns-beyond-gof)) belong in the module of their topic: `domain`, `di`, `concurrency` or `integration`.
 - All documentation is in English, including specifications. This differs from the default of the AI workflow (German), so record it in `AI_PROJECT.md`.
 - Diagrams are Mermaid in the Markdown, with the colors and rules of `doku-standard` in [ai-development-workflow](https://github.com/stotz/ai-development-workflow). A class is named after its role, and a role keeps its color.

@@ -29,6 +29,8 @@ kover = "0.9.11"
 junit = "6.1.3"
 # https://mvnrepository.com/artifact/org.assertj/assertj-core @*
 assertj = "3.27.7"
+# https://mvnrepository.com/artifact/org.jetbrains.kotlinx/kotlinx-coroutines-core @*
+coroutines = "1.11.0"
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 
@@ -37,3 +39,5 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

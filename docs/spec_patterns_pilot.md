@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Draft
+- Status: Implemented. Approved on 2026-12-31. AC-8 stays open until `./gradlew build` has run with JDK 25
 - Repositories: `software-design-kotlin`, modules `domain`, `patterns-gof` and `di`
 
 ## Goal
@@ -83,6 +83,25 @@ Rejected alternatives:
 - AC-8: build run
 - `Money`: too many decimals, different currencies, equality of `1.0` and `1.00`
 
+**Where the criteria are tested**
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `FeeContractTest`, `SenderContractTest`, `OrderContractTest`, `HolderContractTest`, `SafeHolderContractTest`, each with one subclass per solution |
+| AC-2 | `FeeContractTest`: percentage is rounded half up and has a minimum |
+| AC-3 | `SenderContractTest`: payment up to the limit is sent, payment above the limit is not sent, rejection is logged |
+| AC-3b | `SenderContractTest`: limit check alone applies to each payment of a batch. `SenderDecoratorsTest` (Kotlin): without the override of sendAll a batch bypasses the limit |
+| AC-4 | `OrderContractTest`: only the specified transitions are possible. `PaymentOrderTest` (classic): forbidden transition names action and state |
+| AC-5 | No test. Checked with the compiler: `execute` on `Entered`, `release` on `Cancelled` and `cancel` on `Executed` are unresolved references |
+| AC-5b | `ObservableStatusTest`: failing listener stops the following ones, failing listener hits the caller |
+| AC-5c | `StatusFlowTest`: failing observer affects neither the other one nor the caller, slow observer skips intermediate values |
+| AC-5d | `SuspendingSenderTest`: missing answer is unknown and not rejected, cancellation of the caller is passed on |
+| AC-5e | `UnprotectedHolderTest`: two threads that pass the check together get two instances |
+| AC-5f | `SafeHolderContractTest`: threads that start together get the same single instance. `RequestCounterTest`: object is created once |
+| AC-5g | Review of the KDoc |
+| AC-6, AC-7 | `PaymentServiceTest`, `CompositionRootTest` |
+| AC-8 | Build run |
+
 ## Impact
 
 - Public API and compatibility: no users, free to change
@@ -93,6 +112,8 @@ Rejected alternatives:
 
 - `domain` is part of the pilot and contains only `Money` and `PaymentId`, because both other modules need them.
 - The Kover minimum is 90 % instead of the 50 % of the template.
+- The sender returns a result (`Sent`, `Rejected`, `Unknown`) instead of throwing, because a rejection is an expected case.
+- `InMemoryPaymentStore` is `internal`, so other modules can reach it only through the composition root.
 - Coroutines are used where they improve the solution: Observer and the decorator around a remote call.
 - The two Kover warnings are accepted for now. They are fixed on the main branch of Kover (commits `421851f` and `bf2ab8a`), but not released yet.
 

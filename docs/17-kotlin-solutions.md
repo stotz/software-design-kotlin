@@ -55,7 +55,9 @@ fun Iterable<Money>.sum(currency: Currency): Money = fold(Money.of("0", currency
 
 **Why it works:** Every amount has the scale of its currency, so `equals` and `hashCode` are reliable. The private constructor together with `@ConsistentCopyVisibility` leaves `of` as the only way in. Mixed currencies fail immediately.
 
-**Limit:** Interest and exchange rates need more decimals. Calculate them with `BigDecimal` and round once, with an explicit rule, when creating `Money`. Pseudo currencies such as `XXX` report -1 decimals. Reject them explicitly if they can occur.
+**Limit:** Interest and exchange rates need more decimals. Calculate them with `BigDecimal` and round once, with an explicit rule, when creating `Money`. Pseudo currencies such as `XXX` report -1 decimals and have to be rejected explicitly.
+
+**Code:** [Money.kt](../domain/src/main/kotlin/ch/typedef/design/domain/Money.kt) with rounding, comparison and the check for pseudo currencies
 
 ## 17.2 Do not lose results
 
@@ -442,7 +444,7 @@ class ArchitectureTest {
 
 ## 17.19 GoF patterns in short form
 
-The classic form and the tests belong in the module `patterns-gof`, see section [18](18-example-project.md). All snippets were run with Kotlin 2.5.
+The module `patterns-gof` contains Strategy, Decorator and State in the classic and the Kotlin form with tests, see section [18](18-example-project.md). All snippets were run with Kotlin 2.5.
 
 **Strategy:** a function type instead of an interface with classes.
 
@@ -457,6 +459,8 @@ fun percent(rate: BigDecimal, minimum: BigDecimal): FeeRule = { amount ->
 ```
 
 Keep the interface if a strategy has several operations, needs a name for logging or configuration, or is implemented in Java.
+
+**Code:** [classic](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/strategy/classic/FeeStrategy.kt) | [Kotlin](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/strategy/kotlin/FeeRule.kt)
 
 **Decorator:** `by` writes the forwarding.
 
@@ -495,6 +499,11 @@ sequenceDiagram
 
 Trap: `by` only forwards. In real delegation as described in GoF 1.6, the delegate knows the original receiver and calls back to it. In Kotlin it does not. `by` forwards every member that is not overridden. A decorator that checks only `send` lets `sendAll` bypass the limit (tested). For every new member of the interface, check all decorators. For security checks, forward explicitly instead of using `by`.
 
+- **Classic form is safer here:** a decorator without `by` that does not override `sendAll` inherits the default from the interface. That default calls `send` of the decorator, so the check applies.
+- **Test each decorator alone.** In a chain, an outer decorator can split the batch into single calls and hide that the check is missing inside. This happened in the first version of our own test.
+
+**Code:** [classic](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/decorator/classic/SenderDecorators.kt) | [Kotlin](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/decorator/kotlin/SenderDecorators.kt) | [bypass as a test](../patterns-gof/src/test/kotlin/ch/typedef/design/patterns/gof/decorator/kotlin/SenderDecoratorsTest.kt)
+
 **State:** each state is a type and offers only the transitions that are allowed.
 
 ```mermaid
@@ -528,6 +537,8 @@ sealed interface PaymentOrder {
 ```
 
 `Entered(...).execute(...)` does not compile (tested). The classic form is better if states come from configuration or if the caller only knows the general type, for example after loading from the database. Then a `when` decides, and a forbidden transition is a normal error result.
+
+**Code:** [classic](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/state/classic/PaymentOrder.kt) | [Kotlin](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/state/kotlin/PaymentOrder.kt), with `releaseOrNull` and similar functions for callers that know only the general type
 
 **Composite and Visitor:** a sealed type and one function per operation.
 
@@ -691,6 +702,8 @@ class ConnectionHolder(private val create: () -> Connection) {
 
 Without `@Volatile`, another thread can see the reference before the fields of the object are written. The error is rare and depends on processor and JIT, so a passing test proves nothing. Write this yourself only if `by lazy` is not enough, for example to reset the value.
 
+**Code:** [unprotected](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/singleton/classic/UnprotectedHolder.kt) | [by lazy](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/singleton/kotlin/LazyHolder.kt) | [double-checked locking](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/singleton/kotlin/DoubleCheckedHolder.kt) | [object with a counter](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/singleton/kotlin/RequestCounter.kt) | [composition root](../di/src/main/kotlin/ch/typedef/design/di/CompositionRoot.kt), the recommended form
+
 ### Comparison with C++
 
 **Why it was a problem:** before C++11 the language did not know threads. Creating an object consists of allocating memory, running the constructor and storing the pointer. The compiler and the processor were allowed to store the pointer before the constructor had finished, or to optimize away helper variables and flags that were meant to prevent this.
@@ -801,6 +814,8 @@ class OrderStatus {
 - `StateFlow` is wrong if every change counts, for example for an audit log or bookings. Use a channel, or a table if nothing may be lost.
 - The classic form remains good for a synchronous reaction within the same transaction, and for Java callers.
 
+**Code:** [classic](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/observer/classic/ObservableStatus.kt) | [StateFlow](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/observer/coroutines/StatusFlow.kt)
+
 **Decorator around a remote call**
 
 ```kotlin
@@ -812,6 +827,10 @@ fun Sender.withTimeLimit(limit: Duration) = Sender { amount ->
 ```
 
 A timeout does not mean "not executed". For payments the result is unknown and has to be clarified, see [17.12](#1712-effects-that-must-happen-exactly-once).
+
+The limit works only if the inner sender suspends. A call that blocks its thread is not interrupted.
+
+**Code:** [SuspendingSender.kt](../patterns-gof/src/main/kotlin/ch/typedef/design/patterns/gof/decorator/coroutines/SuspendingSender.kt)
 
 ---
 
