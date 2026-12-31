@@ -1,7 +1,7 @@
 # software-design-kotlin
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg?logo=kotlin)](https://kotlinlang.org)
-[![Gradle](https://img.shields.io/badge/Gradle-9.9.3-02303A.svg?logo=gradle)](https://gradle.org)
+[![Gradle](https://img.shields.io/badge/Gradle-9.9.4-02303A.svg?logo=gradle)](https://gradle.org)
 [![JDK](https://img.shields.io/badge/JDK-25-ED8B00.svg?logo=openjdk)](https://openjdk.org)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -65,6 +65,9 @@ software-design-kotlin/
     src/main/kotlin/
       java-common-conventions.gradle.kts
       kotlin-common-conventions.gradle.kts
+  domain/                  # Kotlin Library (subproject)
+  patterns-gof/            # Kotlin Library (subproject)
+  di/                      # Kotlin Library (subproject)
 ```
 
 ## ➕ Adding Subprojects

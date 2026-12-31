@@ -17,3 +17,6 @@ dependencyResolutionManagement {
 
 // Subprojects are added here by 'gradleInit subproject' command
 // Example: include("api", "core", "ui")
+include("domain")
+include("patterns-gof")
+include("di")
