@@ -1,5 +1,7 @@
 # 5. Architecture
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 5.1 Architectural thinking
 
 **Gist:** Architecture is about decisions that are hard to change. Everything is a trade-off, and the *why* matters more than the *how*.
@@ -17,6 +19,20 @@
 ## 5.3 Dependency rule (Clean, Hexagonal, Onion)
 
 **Gist:** Source code dependencies point inward to the business rules. Database, web and frameworks are replaceable details at the edge. Ports are interfaces owned by the core, adapters implement them.
+
+```mermaid
+flowchart LR
+    web["REST controller<br/>(adapter)"]:::client --> service["Application service"]:::app
+    service --> domain["Domain model"]:::app
+    service --> port["Port (interface)<br/>PaymentRepository"]:::app
+    db["Database adapter"]:::infra -. implements .-> port
+    db --> table[("Database")]:::data
+
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef infra fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef data fill:#fef9c3,stroke:#ca8a04,color:#713f12
+```
 
 **Remember:** Worth the effort for complex domain logic. Overhead for plain CRUD.
 
@@ -58,4 +74,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

@@ -1,5 +1,7 @@
 # 9. Data and distributed systems
 
+[Project](../README.md) | [Overview](README.md)
+
 | Topic | Gist | Read |
 |---|---|---|
 | Data models | Relational, document and graph models fit different access patterns | DDIA ch. 3 |
@@ -17,4 +19,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

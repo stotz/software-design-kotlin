@@ -1,5 +1,7 @@
 # Book index
 
+[Project](../README.md) | [Overview](README.md)
+
 Chapter numbers refer to the edition listed here. Other editions and translations may differ.
 
 **Status of the chapter references**
@@ -57,4 +59,4 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

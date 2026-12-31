@@ -1,5 +1,7 @@
 # 14. Delivery and teams
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 14.1 Continuous delivery
 
 **Gist:** Every change passes an automated pipeline and is releasable. Small, frequent releases reduce risk.
@@ -32,4 +34,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

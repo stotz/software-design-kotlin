@@ -1,5 +1,7 @@
 # 10. Concurrency
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 10.1 Thread safety
 
 **Gist:** Problems arise from shared mutable state. Do not share it, do not mutate it, or synchronize access.
@@ -88,4 +90,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

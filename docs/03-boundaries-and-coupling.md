@@ -1,5 +1,7 @@
 # 3. Boundaries and coupling
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 3.1 What coupling is
 
 **Gist:** Coupling is shared knowledge between components. It cannot be removed, only placed well.
@@ -51,4 +53,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

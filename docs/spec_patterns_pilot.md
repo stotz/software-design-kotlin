@@ -1,5 +1,7 @@
 # Specification: Pilot with GoF patterns and dependency injection
 
+[Project](../README.md) | [Overview](README.md)
+
 - Status: Draft
 - Repositories: `software-design-kotlin`, modules `domain`, `patterns-gof` and `di`
 
@@ -34,7 +36,7 @@ For each pattern, readers see the problem, the classic solution and the Kotlin s
 - **AC-5g (Concurrency):** The KDoc of every pattern states how it behaves with several threads.
 - **AC-6 (DI):** Given the payment service, then it receives all dependencies including `Clock` through the constructor. Services and adapters are created only in the composition root.
 - **AC-7 (DI):** Given a test with a fixed `Clock` and in-memory storage, then the service runs without a mocking framework.
-- **AC-8:** `./gradlew build` completes without errors and without warnings.
+- **AC-8:** `./gradlew build` completes without errors and without warnings from our own code. Two deprecation warnings of Kover 0.9.11 are allowed until its next release: `Configuration.setVisible` and `Task.getAnt`.
 
 ## Solution
 
@@ -92,7 +94,12 @@ Rejected alternatives:
 - `domain` is part of the pilot and contains only `Money` and `PaymentId`, because both other modules need them.
 - The Kover minimum is 90 % instead of the 50 % of the template.
 - Coroutines are used where they improve the solution: Observer and the decorator around a remote call.
+- The two Kover warnings are accepted for now. They are fixed on the main branch of Kover (commits `421851f` and `bf2ab8a`), but not released yet.
 
 ## Risks and open questions
 
-- The build reports deprecated Gradle features. The source is not known yet. If it is a third-party plugin, AC-8 must allow this one warning until an update is available.
+- None open. A move to Gradle 10 has to wait for the next Kover release, because `Task.getAnt` is removed there.
+
+---
+
+[Project](../README.md) | [Overview](README.md)

@@ -1,5 +1,7 @@
 # 7. API design
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 7.1 Good interfaces in general
 
 **Gist:** Easy to use correctly, hard to use incorrectly. The common case must be simple.
@@ -41,4 +43,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

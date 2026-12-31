@@ -1,5 +1,7 @@
 # 1. Foundations
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 1.1 Complexity
 
 **Gist:** Complexity is anything that makes a system hard to understand or change. It shows up as change amplification, cognitive load and unknown unknowns. Its causes are dependencies and obscurity.
@@ -53,4 +55,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

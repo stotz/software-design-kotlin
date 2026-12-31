@@ -1,5 +1,7 @@
 # 12. Refactoring and legacy code
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 12.1 Refactoring
 
 **Gist:** Change the structure without changing behavior, in small steps, with tests as a safety net.
@@ -36,4 +38,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

@@ -1,5 +1,7 @@
 # 17. Kotlin solutions
 
+[Project](../README.md) | [Overview](README.md)
+
 Concrete replacements for the weak spots listed in the [book profiles](book-profiles.md). Unless marked otherwise, the code was compiled and run with Kotlin 2.5 on JVM 21. Imports are omitted. `Duration` is `kotlin.time.Duration`, `Currency` is `java.util.Currency`.
 
 | Problem | Solution |
@@ -478,9 +480,33 @@ class LimitedSender(
 }
 ```
 
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant L as Decorator without sendAll
+    participant I as Inner sender
+    C->>L: send(500)
+    L-->>C: limit exceeded
+    C->>L: sendAll(500)
+    L->>I: sendAll(500), forwarded by "by"
+    I->>I: send(500) on itself
+    Note over L,I: the limit check is skipped
+```
+
 Trap: `by` only forwards. In real delegation as described in GoF 1.6, the delegate knows the original receiver and calls back to it. In Kotlin it does not. `by` forwards every member that is not overridden. A decorator that checks only `send` lets `sendAll` bypass the limit (tested). For every new member of the interface, check all decorators. For security checks, forward explicitly instead of using `by`.
 
 **State:** each state is a type and offers only the transitions that are allowed.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Entered
+    Entered --> Released: release
+    Released --> Executed: execute
+    Entered --> Cancelled: cancel
+    Released --> Cancelled: cancel
+    Executed --> [*]
+    Cancelled --> [*]
+```
 
 ```kotlin
 sealed interface PaymentOrder {
@@ -558,6 +584,20 @@ fun <T> importFile(
 
 Singleton looks like the simplest pattern. It is one of the harder ones as soon as several threads are involved, because creating an object, publishing its reference and reading it are separate steps.
 
+```mermaid
+sequenceDiagram
+    participant A as Thread A
+    participant S as Unprotected singleton
+    participant B as Thread B
+    A->>S: instance == null?
+    S-->>A: yes
+    B->>S: instance == null?
+    S-->>B: yes
+    A->>S: create and store instance 1
+    B->>S: create and store instance 2
+    Note over A,B: two instances, instance 1 is overwritten
+```
+
 **Two problems, often mixed up:** "only one instance exists" is often needed. "Everyone can reach it globally" causes the damage: hidden dependencies and tests that affect each other.
 
 **Default:** create one instance in the composition root and pass it in. This is eager, needs no lock, and tests use their own instance.
@@ -587,6 +627,20 @@ object RequestCounter {
 
   With a plain `var` instead of `AtomicInteger`, 800,000 calls from 8 threads gave only about 767,000 (tested).
 - **Deadlock during initialization:** if `object A` uses `B` in its `init` and `B` uses `A`, two threads can block each other forever. `findDeadlockedThreads` reports nothing, and the thread dump shows both as `RUNNABLE` (tested). Look for `<clinit>` in the stack.
+
+  ```mermaid
+  sequenceDiagram
+      participant T1 as Thread 1
+      participant A as object A
+      participant B as object B
+      participant T2 as Thread 2
+      T1->>A: starts to initialize A
+      T2->>B: starts to initialize B
+      T1->>B: needs B, waits for thread 2
+      T2->>A: needs A, waits for thread 1
+      Note over T1,T2: both wait forever
+  ```
+
 - In a single thread the same cycle does not block, but one of the two sees `null` in a property declared as non-null.
 - If `init` fails once, every later access throws `NoClassDefFoundError`. `by lazy` tries again (tested).
 - No slow work, such as opening connections, in `init`: all other threads wait without a time limit.
@@ -606,6 +660,22 @@ object RequestCounter {
 ### Double-checked locking
 
 The first check avoids the lock after creation, the second prevents a double creation.
+
+```mermaid
+flowchart TB
+    call(["get()"]):::start --> first{"instance set?<br/>volatile read"}:::decision
+    first -- yes --> ret["Return instance"]:::done
+    first -- no --> lock["Take the lock,<br/>wait if necessary"]:::fallback
+    lock --> second{"instance set<br/>in the meantime?"}:::decision
+    second -- yes --> ret
+    second -- no --> create["Create the object,<br/>volatile write"]:::step --> ret
+
+    classDef start fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef step fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef decision fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef fallback fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    classDef done fill:#f1f5f9,stroke:#475569,color:#0f172a
+```
 
 ```kotlin
 class ConnectionHolder(private val create: () -> Connection) {
@@ -745,4 +815,4 @@ A timeout does not mean "not executed". For payments the result is unknown and h
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

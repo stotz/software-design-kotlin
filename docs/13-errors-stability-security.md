@@ -1,5 +1,7 @@
 # 13. Errors, stability and security
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 13.1 Error handling
 
 **Gist:** Separate expected domain errors from technical failures and from bugs. Domain errors belong in the return type, bugs should fail fast.
@@ -38,4 +40,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

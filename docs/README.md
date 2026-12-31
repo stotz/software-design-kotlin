@@ -1,5 +1,7 @@
 # Software Design Overview
 
+[Project](../README.md)
+
 A compact map of software design topics. Each entry gives the core idea and points to the book chapters that treat it well. Details belong in the books, not here.
 
 **How to read an entry**
@@ -60,3 +62,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 - [ ] Virtual threads beyond their use as a coroutine dispatcher
 - [ ] Requirements engineering
 - [ ] Performance engineering
+
+---
+
+[Project](../README.md)

@@ -1,5 +1,7 @@
 # 4. Principles: SOLID, IoC, DI
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 4.1 SOLID
 
 | Principle | Core statement | Chapter |
@@ -22,6 +24,22 @@ These terms are often mixed up:
 | **DIP** (dependency inversion) | Design rule about the direction of source code dependencies |
 | **DI** (dependency injection) | Technique: dependencies are passed in instead of created inside |
 | **DI container** | Tool that wires objects, for example Spring or Koin. Optional |
+
+```mermaid
+flowchart TB
+    root["Composition root<br/>creates and connects everything"]:::client
+    root --> service["PaymentService"]:::app
+    root --> repository["InMemoryPayments"]:::infra
+    root --> clock["Clock"]:::infra
+    repository -. passed in .-> service
+    clock -. passed in .-> service
+
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef infra fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+```
+
+Only the composition root knows the concrete classes. The service knows interfaces.
 
 **Remember**
 - DI works without a container ("Pure DI"). The container is a convenience, not the principle.
@@ -93,4 +111,4 @@ These terms are often mixed up:
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

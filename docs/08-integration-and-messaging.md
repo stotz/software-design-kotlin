@@ -1,5 +1,7 @@
 # 8. Integration and messaging
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 8.1 Integration styles
 
 **Gist:** File transfer, shared database, remote procedure call, messaging. Each has its place, messaging decouples most in time.
@@ -32,6 +34,28 @@
 - **Saga:** sequence of local transactions with compensating actions
 - **Process manager:** central component controlling a complex flow
 
+```mermaid
+flowchart TB
+    subgraph sender["Sender: one transaction"]
+        change["Change business data"]:::step --> entry[("Outbox entry")]:::data
+    end
+    entry --> job["Job reads the outbox"]:::step --> send["Send message"]:::step --> mark["Mark as sent"]:::step
+    subgraph receiver["Receiver: one transaction"]
+        known{"Message ID<br/>already known?"}:::decision
+        known -- no --> effect["Store ID and effect"]:::step
+        known -- yes --> skip["Skip duplicate"]:::done
+    end
+    send --> known
+    send -. "crash before marking:<br/>sent again" .-> job
+    style sender fill:none,stroke:#64748b,stroke-dasharray:4 3
+    style receiver fill:none,stroke:#64748b,stroke-dasharray:4 3
+
+    classDef data fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef step fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef decision fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    classDef done fill:#f1f5f9,stroke:#475569,color:#0f172a
+```
+
 **Remember:** Compensation is a business decision, not a technical rollback.
 
 **Read:** LDDD ch. 9 | HardParts ch. 11-12
@@ -40,4 +64,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

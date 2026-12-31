@@ -1,5 +1,7 @@
 # Quick lookup
 
+[Project](../README.md) | [Overview](README.md)
+
 | Question | Start here |
 |---|---|
 | Where do I draw the boundary? | LDDD ch. 3, 10 |
@@ -26,4 +28,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

@@ -19,6 +19,7 @@ Start with the [documentation](docs/README.md). The project was generated with [
 - [Project Structure](#-project-structure)
 - [Adding Subprojects](#-adding-subprojects)
 - [Convention Plugins](#-convention-plugins)
+- [Documents](#documents)
 - [Resources](#-resources)
 - [Version](#-version)
 
@@ -95,6 +96,44 @@ plugins {
     id("kotlin-common-conventions")
 }
 ```
+
+---
+
+## Documents
+
+Entry point: [documentation overview](docs/README.md)
+
+**Topics**
+
+- [Foundations](docs/01-foundations.md)
+- [Semantics and domain modeling (DDD)](docs/02-domain-modeling.md)
+- [Boundaries and coupling](docs/03-boundaries-and-coupling.md)
+- [Principles: SOLID, IoC, DI](docs/04-solid-ioc-di.md)
+- [Architecture](docs/05-architecture.md)
+- [Patterns: GoF and POSA](docs/06-patterns.md)
+- [API design](docs/07-api-design.md)
+- [Integration and messaging](docs/08-integration-and-messaging.md)
+- [Data and distributed systems](docs/09-data-and-distributed-systems.md)
+- [Concurrency](docs/10-concurrency.md)
+- [Testing and TDD](docs/11-testing-and-tdd.md)
+- [Refactoring and legacy code](docs/12-refactoring-and-legacy-code.md)
+- [Errors, stability and security](docs/13-errors-stability-security.md)
+- [Delivery and teams](docs/14-delivery-and-teams.md)
+- [Readable code](docs/15-readable-code.md)
+- [Kotlin in practice](docs/16-kotlin-in-practice.md)
+- [Kotlin solutions](docs/17-kotlin-solutions.md)
+- [Example project](docs/18-example-project.md)
+
+**Reference**
+
+- [Quick lookup](docs/quick-lookup.md)
+- [Book index](docs/book-index.md)
+- [Book profiles](docs/book-profiles.md)
+
+**Project**
+
+- [Specification: pilot](docs/spec_patterns_pilot.md)
+- [Changelog](CHANGELOG.md)
 
 ---
 

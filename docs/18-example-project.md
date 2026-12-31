@@ -1,5 +1,7 @@
 # 18. Example project
 
+[Project](../README.md) | [Overview](README.md)
+
 The Gradle multiproject `software-design-kotlin` shows the topics of this document as tested Kotlin code. It is generated with [gradleInit](https://github.com/stotz/gradleInit).
 
 ## 18.1 Creating the project
@@ -63,6 +65,19 @@ dependencies {
 | `integration` | Outbox, idempotency, retry | [8](08-integration-and-messaging.md), [17](17-kotlin-solutions.md) | 4 |
 | `architecture-tests` | Layer rules | [3.5](03-boundaries-and-coupling.md#35-keeping-boundaries-intact), [17.18](17-kotlin-solutions.md#1718-enforcing-the-rules-in-the-build) | 4 |
 
+```mermaid
+flowchart LR
+    gof["patterns-gof"]:::app --> domain["domain"]:::app
+    di["di"]:::app --> domain
+    concurrency["concurrency"]:::neutral -.-> domain
+    integration["integration"]:::neutral -.-> domain
+
+    classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef neutral fill:#f1f5f9,stroke:#475569,color:#0f172a
+```
+
+Green: exists. Grey and dashed: planned. The arrow means "depends on". `foundations`, `patterns-posa` and `architecture-tests` are planned as well, their dependencies are not decided.
+
 Create a module only when its first example is written.
 
 ## 18.3 Rules for examples
@@ -74,9 +89,10 @@ Create a module only when its first example is written.
 - Solutions with the same behavior pass the same test. Where the behavior differs on purpose, a separate test shows the difference.
 - Patterns beyond GoF ([6.7](06-patterns.md#67-patterns-beyond-gof)) belong in the module of their topic: `domain`, `di`, `concurrency` or `integration`.
 - All documentation is in English, including specifications. This differs from the default of the AI workflow (German), so record it in `AI_PROJECT.md`.
+- Diagrams are Mermaid in the Markdown, with the colors and rules of `doku-standard` in [ai-development-workflow](https://github.com/stotz/ai-development-workflow). A class is named after its role, and a role keeps its color.
 - Only code of our own, no code from the books. The documentation names the book and chapter.
 - Topics without useful code, such as bounded contexts or team structure, stay text.
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

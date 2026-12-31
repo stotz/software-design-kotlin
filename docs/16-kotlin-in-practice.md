@@ -1,5 +1,7 @@
 # 16. Kotlin in practice
 
+[Project](../README.md) | [Overview](README.md)
+
 EffKotlin has numbered chapters and items. The other Kotlin volumes do not number their chapters, so title and printed page are given.
 
 ## 16.1 Idiomatic Kotlin
@@ -108,4 +110,4 @@ EffKotlin has numbered chapters and items. The other Kotlin volumes do not numbe
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

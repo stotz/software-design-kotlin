@@ -1,5 +1,7 @@
 # 11. Testing and TDD
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 11.1 What makes a good test
 
 **Gist:** Four properties: protection against regressions, resistance to refactoring, fast feedback, maintainability.
@@ -61,4 +63,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

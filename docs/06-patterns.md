@@ -1,5 +1,7 @@
 # 6. Patterns: GoF and POSA
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 6.1 What a pattern is
 
 **Gist:** A proven solution to a recurring problem in a context, including its drawbacks. The forces and consequences are more valuable than the class diagram.
@@ -161,6 +163,23 @@ A worked example (warehouse management) runs through POSA4 ch. 4-7.
 
 **Gist:** Coroutines improve patterns that are about waiting, events or parallel work. They add nothing to patterns that only calculate or structure objects.
 
+```mermaid
+flowchart TB
+    q0(["Pattern to implement"]):::start --> q1{"Does a step wait<br/>or arrive later?"}:::decision
+    q1 -- no --> plain["Plain Kotlin:<br/>function, sealed type, by"]:::step
+    q1 -- yes --> q2{"Several values<br/>over time?"}:::decision
+    q2 -- no --> susp["suspend function,<br/>time limit, retry"]:::step
+    q2 -- yes --> q3{"Does only the<br/>latest value count?"}:::decision
+    q3 -- yes --> state["StateFlow"]:::step
+    q3 -- no --> q4{"May values be lost<br/>on a crash?"}:::decision
+    q4 -- yes --> chan["Channel or SharedFlow"]:::step
+    q4 -- no --> table["Table or outbox"]:::step
+
+    classDef start fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef step fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef decision fill:#fef9c3,stroke:#ca8a04,color:#713f12
+```
+
 | Pattern | With coroutines | Verdict |
 |---|---|---|
 | Observer | `StateFlow` for the current state, `SharedFlow` for events | Better in most cases, see [17.21](17-kotlin-solutions.md#1721-patterns-with-coroutines) |
@@ -213,4 +232,4 @@ A worked example (warehouse management) runs through POSA4 ch. 4-7.
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

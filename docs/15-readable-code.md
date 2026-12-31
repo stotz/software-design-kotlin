@@ -1,5 +1,7 @@
 # 15. Readable code
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 15.1 Names
 
 **Gist:** A name creates an image in the mind of the reader. It should be precise and consistent. If a good name is hard to find, the concept is often unclear.
@@ -22,4 +24,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

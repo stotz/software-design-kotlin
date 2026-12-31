@@ -1,5 +1,7 @@
 # Book profiles
 
+[Project](../README.md) | [Overview](README.md)
+
 Strengths and weaknesses after a complete reading, or after the parts named under Basis. Page numbers are the printed ones. "Tested" means reproduced with a small program of our own (Kotlin 2.2, JVM 21; for KtAdvanced also Kotlin 2.5).
 
 ## EffKotlin - Effective Kotlin (3rd, Dec 2026)
@@ -133,4 +135,4 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)

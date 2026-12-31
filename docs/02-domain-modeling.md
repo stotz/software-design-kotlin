@@ -1,5 +1,7 @@
 # 2. Semantics and domain modeling (DDD)
 
+[Project](../README.md) | [Overview](README.md)
+
 ## 2.1 Meaning of data
 
 **Gist:** What counts as one thing? When are two things the same? What does a name refer to? These questions have no technical answer. They depend on purpose and must be decided.
@@ -88,4 +90,4 @@
 
 ---
 
-[Overview](README.md)
+[Project](../README.md) | [Overview](README.md)
