@@ -1,0 +1,29 @@
+# Quick lookup
+
+| Question | Start here |
+|---|---|
+| Where do I draw the boundary? | LDDD ch. 3, 10 |
+| Is this coupling a problem? | Coupling ch. 7-10 |
+| Should I split this service? | HardParts ch. 7 |
+| Which architecture style fits? | FundArch ch. 19 |
+| What belongs in one transaction? | LDDD ch. 6 |
+| How do I prevent invalid data? | DMMF ch. 6, SecDesign ch. 5 |
+| What should I mock? | UnitTest ch. 5, 9 |
+| How do I change code without tests? | Legacy ch. 4, 13 |
+| How do I change an API safely? | API ch. 8 |
+| How do I handle duplicate messages? | EIP ch. 10 |
+| How do I survive a failing dependency? | ReleaseIt ch. 5 |
+| Why is my coroutine not cancelled? | 10.4, KtCoroutines "Cancellation" p. 140 |
+| Which GoF pattern fits my problem? | see [6.2](06-patterns.md#62-gof-design-patterns) |
+| Which pattern does Kotlin make unnecessary? | see [6.2](06-patterns.md#62-gof-design-patterns), [16.2](16-kotlin-in-practice.md#162-language-features-that-replace-patterns), [17.19](17-kotlin-solutions.md#1719-gof-patterns-in-short-form) |
+| Is there tested Kotlin code for this problem? | see [17](17-kotlin-solutions.md) |
+| Where do I wire my objects? | DI-PPP ch. 4, 7 |
+| Do I need a DI container? | DI-PPP ch. 12 |
+| My constructor has too many parameters. What now? | DI-PPP ch. 6 |
+| Which pattern is there beyond GoF? | see [6.7](06-patterns.md#67-patterns-beyond-gof) |
+| Is this pattern safe with several threads? | see [6.9](06-patterns.md#69-gof-patterns-and-concurrency) |
+| Do coroutines improve this pattern? | see [6.8](06-patterns.md#68-patterns-and-coroutines) |
+
+---
+
+[Overview](README.md)

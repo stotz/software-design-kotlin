@@ -1,0 +1,748 @@
+# 17. Kotlin solutions
+
+Concrete replacements for the weak spots listed in the [book profiles](book-profiles.md). Unless marked otherwise, the code was compiled and run with Kotlin 2.5 on JVM 21. Imports are omitted. `Duration` is `kotlin.time.Duration`, `Currency` is `java.util.Currency`.
+
+| Problem | Solution |
+|---|---|
+| Amounts as `Double`, `1.0` not equal to `1.00` | [17.1](#171-money-type) |
+| Forgotten result of a calculation | [17.2](#172-do-not-lose-results) |
+| Sorted set loses elements | [17.3](#173-ordering-that-matches-equality) |
+| Stale or lost updates in shared state | [17.4](#174-shared-state-that-is-mostly-read), [17.5](#175-check-and-update-across-a-suspension) |
+| Cache loads the same value several times | [17.6](#176-load-a-value-only-once) |
+| `runCatching` swallows cancellation, callback called twice | [17.7](#177-catching-errors-in-suspending-code) |
+| Callback API as `Flow` loses elements or errors | [17.8](#178-callback-api-as-flow) |
+| Retry without end | [17.9](#179-retry-with-a-limit) |
+| Unbounded queue between coroutines | [17.10](#1710-bounded-processing) |
+| External process blocks or hangs | [17.11](#1711-external-processes) |
+| Message sent twice or not at all | [17.12](#1712-effects-that-must-happen-exactly-once) |
+| Patch cannot set a field to `null` | [17.13](#1713-partial-updates) |
+| New parameter breaks existing clients | [17.14](#1714-extending-a-public-function) |
+| Annotation or nullability not effective | [17.15](#1715-annotations-and-nullability-at-the-java-boundary) |
+| XML assembled as a string | [17.16](#1716-writing-xml) |
+| Change listener receives the wrong old value, wrong contract | [17.17](#1717-change-listeners-and-contracts) |
+| Rules are known but not followed | [17.18](#1718-enforcing-the-rules-in-the-build) |
+| Classic pattern needs too many classes | [17.19](#1719-gof-patterns-in-short-form) |
+| Observer or remote call with coroutines | [17.21](#1721-patterns-with-coroutines) |
+| Exactly one instance is needed | [17.20](#1720-singleton-and-double-checked-locking) |
+
+## 17.1 Money type
+
+**Problem:** `Double` cannot represent most decimal amounts exactly. `BigDecimal` compares the scale in `equals`.
+
+```kotlin
+@ConsistentCopyVisibility
+data class Money private constructor(val amount: BigDecimal, val currency: Currency) {
+
+    operator fun plus(other: Money): Money {
+        require(currency == other.currency) { "Cannot add $currency and ${other.currency}" }
+        return Money(amount + other.amount, currency)
+    }
+
+    companion object {
+        // Rejects amounts with too many decimals instead of rounding silently
+        fun of(amount: String, currency: Currency): Money = Money(
+            BigDecimal(amount).setScale(currency.defaultFractionDigits, RoundingMode.UNNECESSARY),
+            currency,
+        )
+    }
+}
+
+// The currency is a parameter, so an empty list has a defined result
+fun Iterable<Money>.sum(currency: Currency): Money = fold(Money.of("0", currency), Money::plus)
+```
+
+**Why it works:** Every amount has the scale of its currency, so `equals` and `hashCode` are reliable. The private constructor together with `@ConsistentCopyVisibility` leaves `of` as the only way in. Mixed currencies fail immediately.
+
+**Limit:** Interest and exchange rates need more decimals. Calculate them with `BigDecimal` and round once, with an explicit rule, when creating `Money`. Pseudo currencies such as `XXX` report -1 decimals. Reject them explicitly if they can occur.
+
+## 17.2 Do not lose results
+
+**Problem:** `total.add(fee)` without an assignment does nothing. Kotlin 2.5 does not warn, because `add` is a Java method.
+
+**Solution**
+- Use the operators. For `total + fee` as a statement, Kotlin 2.5 reports the unused value, also for `BigDecimal`.
+- Mark your own types. Then every unused result is reported:
+
+```kotlin
+@MustUseReturnValues
+class Amount(val value: BigDecimal) {
+    fun add(other: Amount): Amount = Amount(value + other.value)
+}
+```
+
+- Make the warning an error in the build: `-Xwarning-level=RETURN_VALUE_NOT_USED:error` (tested, option described in KtAdvanced p. 297).
+
+## 17.3 Ordering that matches equality
+
+**Problem:** A sorted set treats elements as duplicates when the comparator returns 0.
+
+```kotlin
+data class Booking(val id: Long, val date: LocalDate)
+
+// The unique id as last criterion: only equal bookings compare as 0
+val newestFirst: Comparator<Booking> =
+    compareByDescending<Booking> { it.date }.thenBy { it.id }
+```
+
+**Remember:** If there is no unique criterion, use a list and sort it for display.
+
+## 17.4 Shared state that is mostly read
+
+**Problem:** A lock only around the writes lets readers see old values.
+
+```kotlin
+class Registry<T> {
+    private val items = AtomicReference<List<T>>(emptyList())
+
+    fun all(): List<T> = items.get()
+
+    fun add(item: T) {
+        items.updateAndGet { it + item }
+    }
+}
+```
+
+**Remember:** The function passed to `updateAndGet` can run several times, so it must be free of side effects. `StateFlow.update` works the same way.
+
+## 17.5 Check and update across a suspension
+
+**Problem:** Between the check and the update another coroutine can pass the same check. A single-threaded dispatcher does not prevent this.
+
+```kotlin
+class Account(private var balance: Long, private val limits: LimitService) {
+    private val mutex = Mutex()
+
+    suspend fun debit(amount: Long): Boolean = mutex.withLock {
+        if (balance < amount) return@withLock false
+        limits.check(amount) // suspends, the lock stays held
+        balance -= amount
+        true
+    }
+}
+```
+
+**Limit:** A `Mutex` protects one process only. With several instances, let the database decide. The debit was successful only if exactly one row was changed:
+
+```sql
+UPDATE account
+SET balance = balance - :amount
+WHERE id = :id AND balance >= :amount
+```
+
+## 17.6 Load a value only once
+
+**Problem:** With `getOrPut`, or with a lookup followed by a separate `put`, simultaneous requests all load the same value.
+
+```kotlin
+class SingleFlight<K : Any, V>(
+    private val scope: CoroutineScope, // with SupervisorJob
+    private val load: suspend (K) -> V,
+) {
+    private val running = ConcurrentHashMap<K, Deferred<V>>()
+
+    suspend fun get(key: K): V =
+        running.computeIfAbsent(key) {
+            scope.async(start = CoroutineStart.LAZY) {
+                try { load(key) } finally { running.remove(key) }
+            }
+        }.await()
+}
+```
+
+**Remember**
+- This only merges simultaneous requests. For storing values, combine it with a cache and fill the cache inside `load`.
+- A failure is not kept. The next call loads again.
+- For the cache itself, for example Caffeine, set `maximumSize` and `expireAfterWrite` instead of soft references.
+- For non-suspending code, `ConcurrentHashMap.computeIfAbsent` is enough.
+
+## 17.7 Catching errors in suspending code
+
+**Problem:** `runCatching` also catches `CancellationException`. The coroutine then continues although it was cancelled.
+
+```kotlin
+suspend fun <T> suspendRunCatching(block: suspend () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+```
+
+The same function solves the callback problem. The callback runs outside the `try`, so an exception inside it does not trigger a second call:
+
+```kotlin
+fun <T> CoroutineScope.launchWithCallback(
+    callback: (Result<T>) -> Unit,
+    body: suspend () -> T,
+): Job = launch {
+    val result = suspendRunCatching { body() }
+    callback(result) // outside the try: called at most once
+}
+```
+
+**Remember**
+- A timeout from `withTimeout` is also a `CancellationException` and is passed on here. If a timeout is an expected result, use `withTimeoutOrNull`.
+- After a cancellation the callback is not called. Document this for the caller.
+
+## 17.8 Callback API as Flow
+
+**Problem:** `trySend` drops elements when the buffer is full, `cancel(CancellationException(...))` hides the failure.
+
+```kotlin
+fun events(api: Api): Flow<String> = callbackFlow {
+    val listener = object : Listener {
+        override fun onValue(v: String) {
+            trySendBlocking(v) // waits for the collector, loses nothing while it is active
+        }
+        override fun onError(e: Throwable) { close(e) } // the collector sees the real exception
+        override fun onCompleted() { close() }
+    }
+    api.register(listener)
+    awaitClose { api.unregister(listener) }
+}
+```
+
+**Remember:** `trySendBlocking` blocks the thread of the callback. If that thread must not be blocked, choose deliberately: `conflate()` if only the latest value counts, otherwise a persistent queue.
+
+## 17.9 Retry with a limit
+
+**Problem:** Endless or immediate retries keep a struggling service down.
+
+```kotlin
+suspend fun <T> retryWithBackoff(
+    maxAttempts: Int = 4,
+    initialDelay: Duration = 200.milliseconds,
+    maxDelay: Duration = 5.seconds,
+    isTransient: (Exception) -> Boolean,
+    block: suspend () -> T,
+): T {
+    require(maxAttempts >= 1)
+    var backoff = initialDelay
+    repeat(maxAttempts - 1) {
+        try {
+            return block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransient(e)) throw e
+        }
+        delay(backoff * Random.nextDouble(0.5, 1.0)) // jitter
+        backoff = minOf(backoff * 2, maxDelay)
+    }
+    return block() // last attempt, its exception reaches the caller
+}
+```
+
+**Remember**
+- Retry only operations that are idempotent (see [8.3](08-integration-and-messaging.md#83-idempotency)). After a timeout it is unknown whether a payment was executed.
+- `isTransient` should accept connection errors and HTTP 503, never validation errors.
+- Retry at one level only. Nested retries multiply.
+
+## 17.10 Bounded processing
+
+**Problem:** `Channel.UNLIMITED` moves an overload into memory until the process fails.
+
+```kotlin
+suspend fun <T> processAll(
+    source: Flow<T>,
+    workers: Int = 8,
+    capacity: Int = 100,
+    handle: suspend (T) -> Unit,
+) = coroutineScope {
+    val queue = Channel<T>(capacity)
+    launch {
+        try { source.collect { queue.send(it) } } finally { queue.close() } // send waits when full
+    }
+    repeat(workers) {
+        launch { for (item in queue) handle(item) }
+    }
+}
+```
+
+**Remember**
+- If one item fails, everything stops. If that is not wanted, handle the error inside `handle` and record the item.
+- To limit only the number of concurrent calls, `Semaphore(n)` with `withPermit` is enough. A rate limiter limits calls per period, which is something else.
+- After a restart the content is gone. For work that must not be lost, see [17.12](#1712-effects-that-must-happen-exactly-once).
+
+## 17.11 External processes
+
+**Problem:** `Runtime.exec` with a concatenated string splits arguments at spaces and returns before the process ends.
+
+```kotlin
+class ProcessRunner(maxParallel: Int) {
+    private val dispatcher = Dispatchers.IO.limitedParallelism(maxParallel)
+
+    suspend fun run(command: List<String>, timeout: Duration): String =
+        withContext(dispatcher) {
+            val output = Files.createTempFile("process", ".log")
+            try {
+                val process = ProcessBuilder(command) // argument list, no shell, no concatenation
+                    .redirectErrorStream(true)
+                    .redirectOutput(output.toFile()) // a full pipe cannot block the process
+                    .start()
+                try {
+                    val finished = runInterruptible {
+                        process.waitFor(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                    }
+                    check(finished) { "Timeout after $timeout" }
+                    check(process.exitValue() == 0) { "Exit code ${process.exitValue()}" }
+                    Files.readString(output)
+                } finally {
+                    process.destroyForcibly() // no effect if it has already ended
+                }
+            } finally {
+                Files.deleteIfExists(output)
+            }
+        }
+}
+```
+
+**Why it works:** The limit now applies to running processes, because the call waits. Timeout and cancellation both end the process (tested). Child processes started by the command are not ended.
+
+## 17.12 Effects that must happen exactly once
+
+**Problem:** An order, its invoice and its notification started in parallel leave a partial result after a failure. Sending first and marking later sends twice.
+
+**Solution**
+1. Store the business change and an outbox entry in the same database transaction.
+2. A separate job reads the outbox, sends, and marks the entry afterwards. A crash in between leads to a second delivery, never to a lost one.
+3. The receiver stores the message ID in the same transaction as its own effect:
+
+```sql
+INSERT INTO processed_message (message_id)
+VALUES (:id)
+ON CONFLICT DO NOTHING
+```
+
+If no row was inserted, the message is a duplicate and is skipped. The syntax is that of PostgreSQL and SQLite (tested with SQLite). Other databases report a violation of the primary key instead.
+
+**Read:** [8.3](08-integration-and-messaging.md#83-idempotency) and [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager) for the background
+
+## 17.13 Partial updates
+
+**Problem:** With nullable fields, `null` means either "do not change" or "delete".
+
+```kotlin
+sealed interface Change<out T>
+data object Keep : Change<Nothing>
+data class ChangeTo<out T>(val value: T) : Change<T>
+
+fun <T> Change<T>.applyTo(old: T): T = when (this) {
+    Keep -> old
+    is ChangeTo -> value
+}
+
+data class Customer(val name: String, val note: String?)
+data class CustomerPatch(val name: Change<String> = Keep, val note: Change<String?> = Keep)
+
+fun Customer.apply(patch: CustomerPatch) =
+    Customer(name = patch.name.applyTo(name), note = patch.note.applyTo(note))
+```
+
+**Remember:** For JSON, the mapping must distinguish a missing field from an explicit `null`. This needs a custom deserializer.
+
+## 17.14 Extending a public function
+
+**Problem:** Adding a parameter with a default value removes the old signature from the bytecode. Clients that are not recompiled fail with `NoSuchMethodError` (tested).
+
+```kotlin
+@Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
+fun send(to: String): String = send(to, urgent = false)
+
+fun send(to: String, urgent: Boolean = false): String = TODO()
+```
+
+**Why it works:** Old clients still find the old signature, new code sees only the new function.
+
+**Remember**
+- Do not publish a `data class` from a library if it may get further properties. Use a normal class with a factory or builder.
+- Check the public API in the build with the binary compatibility validation of the Kotlin Gradle plugin.
+
+## 17.15 Annotations and nullability at the Java boundary
+
+**Problem:** Up to Kotlin 2.3 a validation annotation on a constructor property reaches only the parameter. A framework that reads fields ignores it.
+
+```kotlin
+class PaymentRequest(
+    @field:NotBlank val iban: String,
+    @field:Positive val amount: BigDecimal,
+)
+```
+
+**Solution**
+- Always write the target. The result is then the same before and after an upgrade to 2.4. The target was tested with an annotation of our own, not with a validation library.
+- Add a test that sends an invalid object and expects the violation.
+- In your own Java code, declare packages as `@NullMarked` (JSpecify). Kotlin then reports wrong nullability as an error by default, see [Java interoperability](https://kotlinlang.org/docs/java-interop.html).
+- For Java code without annotations, assign to an explicit type at the boundary: `val name: String? = legacy.name`.
+
+## 17.16 Writing XML
+
+**Problem:** A name such as `Meier & Co` in a string template produces invalid XML, and foreign input can add elements.
+
+```kotlin
+fun partyXml(name: String): String {
+    val out = StringWriter()
+    val xml = XMLOutputFactory.newInstance().createXMLStreamWriter(out)
+    xml.writeStartElement("Nm")
+    xml.writeCharacters(name) // escapes &, < and >
+    xml.writeEndElement()
+    xml.close()
+    return out.toString()
+}
+```
+
+**Remember:** For payment messages, generate classes from the schema and validate the result against the XSD before sending. The writer only guarantees correct escaping, not a valid message.
+
+## 17.17 Change listeners and contracts
+
+**Problem:** A setter that assigns first and then reports `field` passes the new value twice.
+
+```kotlin
+class Status(private val onChange: (old: String, new: String) -> Unit) {
+    var value: String = "NEW"
+        set(new) {
+            val old = field
+            field = new
+            onChange(old, new)
+        }
+}
+```
+
+This is not thread-safe, and neither is `Delegates.observable`. For state shared between coroutines use `MutableStateFlow`.
+
+**Contracts:** Write a `contract` only if the function calls the lambda directly, every time and before it returns. If the call happens later, for example in a timer, leave the contract out and return the first value normally instead.
+
+## 17.18 Enforcing the rules in the build
+
+| Rule | Tool |
+|---|---|
+| Dependencies between layers | ArchUnit or Konsist test, see [3.5](03-boundaries-and-coupling.md#35-keeping-boundaries-intact) |
+| Forbidden calls, such as `runCatching` in suspending code or `Runtime.exec` | detekt `ForbiddenMethodCall`, or a rule of your own |
+| Unused results | Kotlin 2.5 compiler, see [17.2](#172-do-not-lose-results) |
+| Public API of a library | Binary compatibility validation, see [17.14](#1714-extending-a-public-function) |
+| Concurrency | A test that starts many coroutines on `Dispatchers.Default` and checks the final result |
+
+Example for a layer rule with ArchUnit (not run here):
+
+```kotlin
+@AnalyzeClasses(packages = ["ch.example.payment"])
+class ArchitectureTest {
+    @ArchTest
+    val domainIsIndependent: ArchRule = noClasses()
+        .that().resideInAPackage("..domain..")
+        .should().dependOnClassesThat().resideInAPackage("..infrastructure..")
+}
+```
+
+**Introduction in existing code:** Create a detekt baseline once with `./gradlew detektBaseline`, commit it, let only new findings fail the build, and shorten the baseline step by step. For custom rules, start with detekt 2, because its rule API differs from the one in KtAdvanced.
+
+## 17.19 GoF patterns in short form
+
+The classic form and the tests belong in the module `patterns-gof`, see section [18](18-example-project.md). All snippets were run with Kotlin 2.5.
+
+**Strategy:** a function type instead of an interface with classes.
+
+```kotlin
+typealias FeeRule = (amount: BigDecimal) -> BigDecimal
+
+fun fixed(fee: BigDecimal): FeeRule = { fee }
+
+fun percent(rate: BigDecimal, minimum: BigDecimal): FeeRule = { amount ->
+    (amount * rate).setScale(2, RoundingMode.HALF_UP).max(minimum)
+}
+```
+
+Keep the interface if a strategy has several operations, needs a name for logging or configuration, or is implemented in Java.
+
+**Decorator:** `by` writes the forwarding.
+
+```kotlin
+interface PaymentSender {
+    fun send(amount: BigDecimal)
+    fun sendAll(amounts: List<BigDecimal>) = amounts.forEach { send(it) }
+}
+
+class LimitedSender(
+    private val inner: PaymentSender,
+    private val limit: BigDecimal,
+) : PaymentSender by inner {
+    override fun send(amount: BigDecimal) {
+        require(amount <= limit) { "Limit exceeded" }
+        inner.send(amount)
+    }
+
+    // Without this override, sendAll would run inside "inner" and skip the limit
+    override fun sendAll(amounts: List<BigDecimal>) = amounts.forEach { send(it) }
+}
+```
+
+Trap: `by` only forwards. In real delegation as described in GoF 1.6, the delegate knows the original receiver and calls back to it. In Kotlin it does not. `by` forwards every member that is not overridden. A decorator that checks only `send` lets `sendAll` bypass the limit (tested). For every new member of the interface, check all decorators. For security checks, forward explicitly instead of using `by`.
+
+**State:** each state is a type and offers only the transitions that are allowed.
+
+```kotlin
+sealed interface PaymentOrder {
+    val id: String
+
+    data class Entered(override val id: String) : PaymentOrder {
+        fun release(by: String) = Released(id, by)
+        fun cancel() = Cancelled(id)
+    }
+
+    data class Released(override val id: String, val releasedBy: String) : PaymentOrder {
+        fun execute(at: Instant) = Executed(id, at)
+        fun cancel() = Cancelled(id)
+    }
+
+    data class Executed(override val id: String, val at: Instant) : PaymentOrder
+    data class Cancelled(override val id: String) : PaymentOrder
+}
+```
+
+`Entered(...).execute(...)` does not compile (tested). The classic form is better if states come from configuration or if the caller only knows the general type, for example after loading from the database. Then a `when` decides, and a forbidden transition is a normal error result.
+
+**Composite and Visitor:** a sealed type and one function per operation.
+
+```kotlin
+sealed interface Position
+data class Booking(val amount: BigDecimal) : Position
+data class Group(val name: String, val items: List<Position>) : Position
+
+fun Position.total(): BigDecimal = when (this) {
+    is Booking -> amount
+    is Group -> items.fold(BigDecimal.ZERO) { sum, item -> sum + item.total() }
+}
+
+fun Position.count(): Int = when (this) {
+    is Booking -> 1
+    is Group -> items.sumOf { it.count() }
+}
+```
+
+A new operation is a new function. A new subtype produces compile errors in every `when` without `else`, exactly where a decision is needed. The classic visitor remains useful if other modules have to add their own types.
+
+**Chain of Responsibility:** a list instead of linked handlers.
+
+```kotlin
+fun interface Handler {
+    fun handle(country: String): String? // null: not responsible
+}
+
+fun route(handlers: List<Handler>, country: String): String =
+    handlers.firstNotNullOfOrNull { it.handle(country) }
+        ?: error("No handler for $country")
+```
+
+The order is visible in one place, and the unhandled case is explicit.
+
+**Template Method:** the fixed procedure is a function, the variable steps are parameters.
+
+```kotlin
+fun <T> importFile(
+    lines: Sequence<String>,
+    parse: (String) -> T,
+    store: (List<T>) -> Unit,
+    onSkipped: (String) -> Unit = {}, // hook with a default
+) {
+    val (used, skipped) = lines.partition { it.isNotBlank() && !it.startsWith("#") }
+    skipped.forEach(onSkipped)
+    store(used.map(parse))
+}
+```
+
+**Prototype:** `copy()` is shallow. A mutable list inside is shared between original and copy (tested). Use immutable properties only.
+
+## 17.20 Singleton and double-checked locking
+
+Singleton looks like the simplest pattern. It is one of the harder ones as soon as several threads are involved, because creating an object, publishing its reference and reading it are separate steps.
+
+**Two problems, often mixed up:** "only one instance exists" is often needed. "Everyone can reach it globally" causes the damage: hidden dependencies and tests that affect each other.
+
+**Default:** create one instance in the composition root and pass it in. This is eager, needs no lock, and tests use their own instance.
+
+### What Kotlin does
+
+| Form | Created when | How threads are handled |
+|---|---|---|
+| `object` | On first use | JVM class initialization. The instance is a `static final` field, set in the static initializer |
+| `companion object` | When the enclosing class is initialized, for example by its first constructor call, even if the companion is not used (tested) | Same mechanism, on the enclosing class |
+| `const val` in either | Never triggers the initialization (tested) | Constant, copied into the calling code |
+| `by lazy` | On first access to the property | Double-checked locking: volatile field and `synchronized` (seen in the bytecode of `SynchronizedLazyImpl`) |
+| `lazy(PUBLICATION)` | On first access | No lock. Several threads may create, one result wins (tested: 32 created, 1 used) |
+| `lazy(NONE)` | On first access | No protection |
+
+**Locking of `object`:** the JVM has one initialization lock per class. The first thread runs the initializer, the others wait. Afterwards everyone sees the finished object. Once the class is initialized, the JVM may drop the check entirely, so later access costs practically nothing. This is guaranteed by the Java Language Specification, not only by the implementation.
+
+**Pitfalls**
+- Only the creation is protected, not the content:
+
+```kotlin
+object RequestCounter {
+    private val count = AtomicInteger() // "object" protects only the creation
+    fun next(): Int = count.incrementAndGet()
+}
+```
+
+  With a plain `var` instead of `AtomicInteger`, 800,000 calls from 8 threads gave only about 767,000 (tested).
+- **Deadlock during initialization:** if `object A` uses `B` in its `init` and `B` uses `A`, two threads can block each other forever. `findDeadlockedThreads` reports nothing, and the thread dump shows both as `RUNNABLE` (tested). Look for `<clinit>` in the stack.
+- In a single thread the same cycle does not block, but one of the two sees `null` in a property declared as non-null.
+- If `init` fails once, every later access throws `NoClassDefFoundError`. `by lazy` tries again (tested).
+- No slow work, such as opening connections, in `init`: all other threads wait without a time limit.
+- `init` cannot suspend. For suspending creation see [17.6](#176-load-a-value-only-once).
+
+### Eager or lazy
+
+| | Eager | Lazy |
+|---|---|---|
+| Kotlin | Composition root, plain `val` | `object`, `by lazy` |
+| Errors appear | At startup | At the first request |
+| Threads | No problem, created before other threads start | Needs protection on every access path |
+| Right for | Almost everything in a service: configuration, pools, clients | Expensive objects that are often not needed, command line tools |
+
+`object` is lazy as a whole, but its properties are eager within it. If only one property is expensive, make that one `by lazy`.
+
+### Double-checked locking
+
+The first check avoids the lock after creation, the second prevents a double creation.
+
+```kotlin
+class ConnectionHolder(private val create: () -> Connection) {
+    @Volatile
+    private var instance: Connection? = null
+
+    fun get(): Connection =
+        instance ?: synchronized(this) {
+            instance ?: create().also { instance = it }
+        }
+}
+```
+
+Without `@Volatile`, another thread can see the reference before the fields of the object are written. The error is rare and depends on processor and JIT, so a passing test proves nothing. Write this yourself only if `by lazy` is not enough, for example to reset the value.
+
+### Comparison with C++
+
+**Why it was a problem:** before C++11 the language did not know threads. Creating an object consists of allocating memory, running the constructor and storing the pointer. The compiler and the processor were allowed to store the pointer before the constructor had finished, or to optimize away helper variables and flags that were meant to prevent this.
+
+**`volatile` was not the solution:** in C++ it concerns the compiler and access to hardware, not the order between threads. Some compilers gave additional guarantees, but not the standard. In Java and Kotlin, `volatile` does define this order (since Java 5). Same word, different meaning.
+
+**Solved with C++11, not C++17:** C++11 brought a memory model, `std::atomic`, `std::call_once`, and the guarantee that a local `static` is initialized exactly once. C++17 added `inline` variables, which only make global instances in headers easier.
+
+```cpp
+class Settings {
+public:
+    static Settings& instance() {
+        static Settings s; // since C++11: exactly once, other threads wait
+        return s;
+    }
+    int value = 42;
+};
+```
+
+Double-checked locking is also correct since C++11, but rarely worth writing:
+
+```cpp
+class Registry {
+public:
+    static Registry& instance() {
+        Registry* p = ptr.load(std::memory_order_acquire);
+        if (!p) {
+            std::lock_guard<std::mutex> lock(mutex);
+            p = ptr.load(std::memory_order_relaxed);
+            if (!p) {
+                p = new Registry;
+                ptr.store(p, std::memory_order_release);
+            }
+        }
+        return *p;
+    }
+    int value = 42;
+private:
+    static std::atomic<Registry*> ptr;
+    static std::mutex mutex;
+};
+```
+
+ThreadSanitizer reported a data race for the variant with `volatile` in 20 of 20 runs, and none for the two variants above (GCC, C++11).
+
+**The solutions in C++**
+
+| Solution | Solves | Leaves open |
+|---|---|---|
+| Lock on every access | Creation | Cost per access, usually smaller than feared |
+| Double-checked locking | Creation without a lock later on | Correct only with atomics |
+| Local `static` (Meyers singleton) | Creation, since C++11 | Order of destruction |
+| Eager, before threads start | Creation | Order between source files |
+| Phoenix singleton | Access after destruction: the object is created again | State is lost, and it is a second instance |
+| Singleton with longevity | Order of destruction by priority | Priorities must be maintained by hand |
+| Never destroy | Access after destruction | Resources are not released |
+
+The last four rows show the second half of the problem: not the creation but the end of life. The Phoenix singleton does not solve the race during creation.
+
+**Kotlin compared with C++**
+
+| Aspect | Kotlin on the JVM | C++ |
+|---|---|---|
+| Safe creation | `object`, one word | Local `static`, since C++11 |
+| Access after destruction | Not possible, the garbage collector keeps the object | Possible, undefined behavior |
+| Defined end | None. Connections and buffers must be closed by the owner | Destructor, with the order problem |
+| Cycle during creation | Blocks, or shows `null` | Undefined behavior |
+| Uniqueness | Per class loader | Per process, with care for shared libraries |
+
+**Lifetime on the JVM:** a global `object` has no closing order. The composition root closes objects in reverse order of creation.
+
+**Serialization** creates a second instance of an `object`, also of a `data object` (tested). If it must be serializable:
+
+```kotlin
+object Registry : Serializable {
+    private fun readResolve(): Any = Registry
+}
+```
+
+**Read:** ModernCpp ch. 6 (6.4-6.8 lifetime, 6.9 threads) | POSA2 ch. 4 (Double-Checked Locking Optimization) | JCIP ch. 16 (safe publication) | DI-PPP ch. 8 (lifetime)
+
+**Sources:** [Java Language Specification 12.4](https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html) | [Kotlin object declarations](https://kotlinlang.org/docs/object-declarations.html) | [cppreference: static block variables](https://en.cppreference.com/w/cpp/language/storage_duration) | [Meyers, Alexandrescu: C++ and the Perils of Double-Checked Locking](https://www-acc.gsi.de/data/singleton.pdf) | [Double-Checked Locking is Broken (Java)](https://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html)
+
+## 17.21 Patterns with coroutines
+
+Which patterns benefit is listed in [6.8](06-patterns.md#68-patterns-and-coroutines).
+
+**Observer with StateFlow**
+
+```kotlin
+enum class Status { ENTERED, RELEASED, EXECUTED }
+
+class OrderStatus {
+    private val current = MutableStateFlow(Status.ENTERED)
+    val status: StateFlow<Status> = current.asStateFlow()
+
+    fun changeTo(next: Status) { current.value = next }
+}
+```
+
+| Aspect | Classic listener list | `StateFlow` |
+|---|---|---|
+| Failing observer | Stops the following observers and hits the caller (tested) | Affects only its own coroutine, if the scope uses a `SupervisorJob` (tested) |
+| Slow observer | Slows down the caller | Skips intermediate values, always gets the latest (tested) |
+| Unsubscribing | By hand, easily forgotten | Ends with the scope |
+| Late observer | Misses the current state | Receives it immediately |
+
+- `StateFlow` is wrong if every change counts, for example for an audit log or bookings. Use a channel, or a table if nothing may be lost.
+- The classic form remains good for a synchronous reaction within the same transaction, and for Java callers.
+
+**Decorator around a remote call**
+
+```kotlin
+fun interface Sender { suspend fun send(amount: BigDecimal): String }
+
+fun Sender.withTimeLimit(limit: Duration) = Sender { amount ->
+    withTimeoutOrNull(limit) { send(amount) } ?: "UNKNOWN" // the payment may have been executed
+}
+```
+
+A timeout does not mean "not executed". For payments the result is unknown and has to be clarified, see [17.12](#1712-effects-that-must-happen-exactly-once).
+
+---
+
+[Overview](README.md)

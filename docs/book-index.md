@@ -1,0 +1,60 @@
+# Book index
+
+Chapter numbers refer to the edition listed here. Other editions and translations may differ.
+
+**Status of the chapter references**
+
+- ✅ checked against a published table of contents, fully or in most parts
+- 📖 references taken from the book itself, key statements compared with the text of the relevant chapters
+- 📚 read completely, see [Book profiles](book-profiles.md)
+- 📝 written from general knowledge, not checked. Verify the number in the book and update the status
+
+| Short name | Book | Edition | Status |
+|---|---|---|---|
+| Accelerate | Accelerate - Forsgren, Humble, Kim | 2018 | ✅ |
+| API | Patterns for API Design - Zimmermann et al. | 2022 | ✅ |
+| APoSD | A Philosophy of Software Design - Ousterhout | 2nd, 2021 | ✅ |
+| Brain | The Programmer's Brain - Hermans | 2021 | ✅ |
+| CD | Continuous Delivery - Humble, Farley | 2010 | ✅ |
+| CleanArch | Clean Architecture - Martin | 2017 | ✅ |
+| Coupling | Balancing Coupling in Software Design - Khononov | 2024 | ✅ |
+| DataReality | Data and Reality - Kent | 3rd, 2012 | ✅ |
+| DDD | Domain-Driven Design - Evans | 2003 | ✅ |
+| DDIA | Designing Data-Intensive Applications - Kleppmann, Riccomini | **2nd, 2026** | ✅ |
+| DDTrans | Domain-Driven Transformation - Lilienthal, Schwentner | 2025 | ✅ |
+| DI-PPP | Dependency Injection Principles, Practices, and Patterns - Seemann, van Deursen | 2019 | ✅ |
+| DMMF | Domain Modeling Made Functional - Wlaschin | 2018 | ✅ |
+| EffKotlin | Effective Kotlin - Moskala | **3rd, Dec 2026** | 📚 |
+| EIP | Enterprise Integration Patterns - Hohpe, Woolf | 2003 | ✅ |
+| Essence | The Essence of Software - Jackson | 2021 | ✅ |
+| EvoArch | Building Evolutionary Architectures - Ford et al. | 2nd, 2022 | ✅ |
+| FundArch | Fundamentals of Software Architecture - Richards, Ford | **2nd, 2025** | ✅ |
+| GoF | Design Patterns - Gamma, Helm, Johnson, Vlissides | 1994 | 📖 |
+| HardParts | Software Architecture: The Hard Parts - Ford et al. | 2021 | ✅ |
+| JCIP | Java Concurrency in Practice - Goetz et al. | 2006 | ✅ |
+| KtAdvanced | Advanced Kotlin - Moskala | 2nd, Dec 2026 | 📚 |
+| KtCoroutines | Kotlin Coroutines: Deep Dive - Moskala | **4th, Dec 2026** | 📚 |
+| KtEssentials | Kotlin Essentials - Moskala | 2nd, Dec 2026 | 📖 |
+| KtFunctional | Functional Kotlin - Moskala | 2nd, Dec 2026 | 📖 |
+| LDDD | Learning Domain-Driven Design - Khononov | 2021 | ✅ |
+| Legacy | Working Effectively with Legacy Code - Feathers | 2004 | ✅ |
+| MMM | The Mythical Man-Month - Brooks | Anniversary, 1995 | ✅ |
+| ModernCpp | Modern C++ Design - Alexandrescu | 2001 | ✅ |
+| POSA1 | A System of Patterns - Buschmann et al. | 1996 | ✅ |
+| POSA2 | Patterns for Concurrent and Networked Objects - Schmidt et al. | 2000 | ✅ |
+| POSA3 | Patterns for Resource Management - Kircher, Jain | 2004 | ✅ |
+| POSA4 | A Pattern Language for Distributed Computing - Buschmann, Henney, Schmidt | 2007 | ✅ |
+| POSA5 | On Patterns and Pattern Languages - Buschmann, Henney, Schmidt | 2007 | ✅ |
+| PragProg | The Pragmatic Programmer - Thomas, Hunt | 20th Anniversary, 2019 | ✅ |
+| Refactoring | Refactoring - Fowler | 2nd, 2018 | ✅ |
+| ReleaseIt | Release It! - Nygard | 2nd, 2018 | ✅ |
+| SecDesign | Secure by Design - Bergh Johnsson, Deogun, Sawano | 2019 | ✅ |
+| SemWeb | Semantic Web for the Working Ontologist - Allemang, Hendler, Gandon | 3rd, 2020 | ✅ |
+| SICP | Structure and Interpretation of Computer Programs - Abelson, Sussman | 2nd, 1996 | ✅ |
+| TDD | Test Driven Development: By Example - Beck | 2002 | ✅ |
+| TeamTop | Team Topologies - Skelton, Pais | 2nd, 2025 | ✅ |
+| UnitTest | Unit Testing Principles, Practices, and Patterns - Khorikov | 2020 | ✅ |
+
+---
+
+[Overview](README.md)

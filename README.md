@@ -5,7 +5,9 @@
 [![JDK](https://img.shields.io/badge/JDK-25-ED8B00.svg?logo=openjdk)](https://openjdk.org)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> A multi-module Kotlin project generated with [gradleInit](https://github.com/stotz/gradleInit).
+> Software design topics as a compact overview with book references, and as tested Kotlin examples.
+
+Start with the [documentation](docs/README.md). The project was generated with [gradleInit](https://github.com/stotz/gradleInit), see [example project](docs/18-example-project.md).
 
 ---
 
@@ -17,7 +19,6 @@
 - [Project Structure](#-project-structure)
 - [Adding Subprojects](#-adding-subprojects)
 - [Convention Plugins](#-convention-plugins)
-- [Push to GitHub](#-push-to-github)
 - [Resources](#-resources)
 - [Version](#-version)
 
@@ -65,9 +66,10 @@ software-design-kotlin/
     src/main/kotlin/
       java-common-conventions.gradle.kts
       kotlin-common-conventions.gradle.kts
-  domain/                  # Kotlin Library (subproject)
-  patterns-gof/            # Kotlin Library (subproject)
-  di/                      # Kotlin Library (subproject)
+  docs/                    # Topics, book index, specifications
+  domain/                  # Value objects shared by the examples
+  patterns-gof/            # Classic patterns and their Kotlin form
+  di/                      # Dependency injection without a container
 ```
 
 ## ➕ Adding Subprojects
@@ -75,9 +77,7 @@ software-design-kotlin/
 Use gradleInit to add subprojects:
 
 ```shell
-gradleInit subproject api --template ktor
-gradleInit subproject core --template kotlin-single
-gradleInit subproject ui --template kotlin-javaFX
+gradleInit subproject concurrency --template kotlin-library --latest --config enable_sbom=false
 ```
 
 Each subproject will:
@@ -94,66 +94,6 @@ All subprojects should apply the common conventions:
 plugins {
     id("kotlin-common-conventions")
 }
-```
-
----
-
-## 🚀 Push to GitHub
-
-Your project is ready to push to GitHub!
-
-### Option 1: Create new repository on GitHub
-
-1. Go to https://github.com/new
-2. Repository name: `software-design-kotlin`
-3. **DO NOT** initialize with README, .gitignore, or license
-4. Click 'Create repository'
-5. Then run:
-
-```shell
-cd software-design-kotlin
-
-# Using HTTPS (easier, requires username/password or token)
-git remote add origin https://github.com/YOUR_USERNAME/software-design-kotlin.git
-git branch -M main
-git push -u origin main
-
-# OR using SSH (recommended, requires SSH key setup)
-git remote add origin git@github.com:YOUR_USERNAME/software-design-kotlin.git
-git branch -M main
-git push -u origin main
-```
-
-### Option 2: Using GitHub CLI (recommended)
-
-```shell
-cd software-design-kotlin
-gh repo create software-design-kotlin --public --source=. --push
-```
-
-### Option 3: Push to existing repository
-
-```shell
-cd software-design-kotlin
-
-# HTTPS:
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-
-# OR SSH:
-git remote add origin git@github.com:YOUR_USERNAME/YOUR_REPO.git
-
-git branch -M main
-git push -u origin main
-```
-
-> **💡 Tip:** SSH Setup: https://docs.github.com/en/authentication/connecting-to-github-with-ssh
-
-Verify committed files:
-
-```shell
-git status        # Should be clean
-git log --oneline # Should show initial commit
-git ls-files      # Show all tracked files
 ```
 
 ---

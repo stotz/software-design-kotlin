@@ -1,0 +1,61 @@
+# 5. Architecture
+
+## 5.1 Architectural thinking
+
+**Gist:** Architecture is about decisions that are hard to change. Everything is a trade-off, and the *why* matters more than the *how*.
+
+**Read:** FundArch ch. 2, 21 | HardParts ch. 1, 15
+
+## 5.2 Quality attributes
+
+**Gist:** Availability, performance, security, changeability and others drive the architecture more than features do.
+
+**Remember:** Pick a few that really matter and make them measurable.
+
+**Read:** FundArch ch. 4-7 | DDIA ch. 2
+
+## 5.3 Dependency rule (Clean, Hexagonal, Onion)
+
+**Gist:** Source code dependencies point inward to the business rules. Database, web and frameworks are replaceable details at the edge. Ports are interfaces owned by the core, adapters implement them.
+
+**Remember:** Worth the effort for complex domain logic. Overhead for plain CRUD.
+
+**Read:** CleanArch ch. 22, 30-32, 34 | LDDD ch. 8 | DMMF ch. 3
+
+## 5.4 Architecture styles
+
+| Style | Good for | Main cost | Read |
+|---|---|---|---|
+| Layered | Small systems, simple start | Business changes cross all layers | FundArch ch. 10 |
+| Modular monolith | Clear domains, one deployment | Needs discipline at module boundaries | FundArch ch. 11 |
+| Pipeline | Step-by-step processing | Weak for interaction | FundArch ch. 12 |
+| Microkernel | Products with plug-ins | Stable core API needed | FundArch ch. 13 |
+| Service-based | Pragmatic middle ground | Shared database | FundArch ch. 14 |
+| Event-driven | Decoupling, high load | Hard to trace, eventual consistency | FundArch ch. 15 |
+| Microservices | Independent teams and releases | Operations, distributed data | FundArch ch. 18, LDDD ch. 14 |
+
+**Read:** FundArch ch. 19 (choosing a style)
+
+## 5.5 Splitting a system
+
+**Gist:** Identify components, check dependencies, separate the data, then extract services step by step.
+
+**Remember:** Data is the hard part. Services that share a database are not independent.
+
+**Read:** HardParts ch. 4-6 | DDTrans ch. 10-13
+
+## 5.6 Evolutionary architecture
+
+**Gist:** Plan for change: small steps, automated checks, reversible decisions.
+
+**Read:** EvoArch ch. 1-3, 7
+
+## 5.7 Decisions and documentation
+
+**Gist:** Architecture decision records (ADR) state context, decision and consequences. Diagrams show different levels for different readers.
+
+**Read:** FundArch ch. 21, 23
+
+---
+
+[Overview](README.md)
