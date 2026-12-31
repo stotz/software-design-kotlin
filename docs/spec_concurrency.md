@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Draft
+- Status: Implemented. Approved on 2026-12-31. AC-12 and AC-14 stay open until `./gradlew build` has run with JDK 25
 - Repositories: `software-design-kotlin`, new module `concurrency`
 
 ## Goal
@@ -81,6 +81,25 @@ Rejected alternatives:
 - AC-12: observes the JDK, not our code. It has been checked only with JDK 21 so far. If it fails with JDK 25, section 19.6 has to be corrected, not the code
 - After the tests pass, the code is broken on purpose to check that a test fails
 
+**Where the criteria are tested**
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `AccountContractTest`: simultaneous debits never exceed the balance, with one subclass per solution |
+| AC-2 | `UnsafeAccountTest`: two callers that pass the check together both succeed |
+| AC-3 | `OwnedAccountTest`: all waiting callers are cancelled when the scope ends |
+| AC-4 | `UnsafeTransferTest`: opposite transfers block each other |
+| AC-5 | `TransferTest`: opposite transfers finish and keep the sum |
+| AC-6 | `TransferTest`: transfer to the same account is rejected |
+| AC-7 | `DailyLimitTest`: public function that calls another one blocks itself |
+| AC-8 | `ParallelLimitTest`: never more calls than allowed run at the same time, failing call returns its permit |
+| AC-9 | `BlockingCallsTest`: blocking call is interrupted at the limit, without interruption the caller waits |
+| AC-10 | `CircularServicesTest`: without a limit no request finishes |
+| AC-11 | `CircularServicesTest`: with a limit every request ends, with a limit the service answers again |
+| AC-12 | `UnsafeTransferTest`: JVM reports platform threads, does not report virtual threads |
+| AC-13 | Review of the KDoc |
+| AC-14 | Build run |
+
 ## Impact
 
 - Documentation: sections 17.5, 19.4 to 19.7 link to the code, module table in [18.2](18-example-project.md#182-modules), [architecture](architecture.md), changelog
@@ -89,6 +108,8 @@ Rejected alternatives:
 ## Decisions
 
 - Mistakes are part of the production code of the module and not only of the tests, because readers should find them next to the solution.
+- `mockk` from the template is removed again, because no test needs mocks.
+- `Money` gets `minus`, because debits need it.
 
 ## Risks and open questions
 

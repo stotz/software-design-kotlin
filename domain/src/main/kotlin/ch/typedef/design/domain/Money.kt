@@ -33,6 +33,16 @@ data class Money private constructor(
     }
 
     /**
+     * Subtracts an amount of the same currency. The result can be negative.
+     *
+     * @throws IllegalArgumentException when the currencies differ
+     */
+    operator fun minus(other: Money): Money {
+        requireSameCurrency(other)
+        return Money(amount - other.amount, currency)
+    }
+
+    /**
      * Compares two amounts of the same currency.
      *
      * @throws IllegalArgumentException when the currencies differ

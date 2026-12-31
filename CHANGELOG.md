@@ -18,8 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Architecture description with decisions
 - Threads, virtual threads and coroutines compared, with the POSA patterns, rules for locks, and deadlocks in one process and between services
 - Specification of the module `concurrency`
+- Module `concurrency`: protected account in three forms, transfer with fixed lock order, parallel limit, time limit for blocking calls, and two services that block each other
+- `Money.minus`
 - Profiles of POSA2 and POSA4 for the chapters on concurrency
-- Dependencies `kotlinx-coroutines-core` and `kotlinx-coroutines-test` 1.11.0, only in `patterns-gof`
+- Dependencies `kotlinx-coroutines-core` and `kotlinx-coroutines-test` 1.11.0, only in `patterns-gof` and `concurrency`
 
 ### Removed
 

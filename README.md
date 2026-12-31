@@ -71,7 +71,7 @@ software-design-kotlin/
   domain/                  # Value objects shared by the examples
   patterns-gof/            # Classic patterns and their Kotlin form
   di/                      # Dependency injection without a container
-  concurrency/             # Kotlin Library (subproject)
+  concurrency/             # Locks, limits and deadlocks
 ```
 
 ## ➕ Adding Subprojects

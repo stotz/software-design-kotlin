@@ -74,6 +74,18 @@ class MoneyTest {
     }
 
     @Test
+    fun `minus can give a negative amount`() {
+        assertThat(Money.of("0.10", chf) - Money.of("0.30", chf)).isEqualTo(Money.of("-0.20", chf))
+    }
+
+    @Test
+    fun `minus rejects different currencies`() {
+        assertThatThrownBy { Money.of("1", chf) - Money.of("1", eur) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessage("Currencies differ: CHF and EUR")
+    }
+
+    @Test
     fun `amounts are ordered by value`() {
         assertThat(listOf("10", "9", "-1").map { Money.of(it, chf) }.sorted())
             .containsExactly(Money.of("-1", chf), Money.of("9", chf), Money.of("10", chf))

@@ -133,6 +133,8 @@ SET balance = balance - :amount
 WHERE id = :id AND balance >= :amount
 ```
 
+**Code:** [MutexAccount.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/MutexAccount.kt)
+
 ## 17.6 Load a value only once
 
 **Problem:** With `getOrPut`, or with a lookup followed by a separate `put`, simultaneous requests all load the same value.

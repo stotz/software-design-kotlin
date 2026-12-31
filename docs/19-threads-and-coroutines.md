@@ -71,8 +71,10 @@ fun <T> limited(call: () -> T): T {
 
 If a connection pool sets the limit already, a second semaphore is unnecessary.
 
+**Code:** [ParallelLimit.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/limits/ParallelLimit.kt)
+
 **Traps**
-- **A time limit does not stop a blocking call.** `withTimeoutOrNull(50)` around `withContext(Dispatchers.IO) { Thread.sleep(500) }` returned after 500 ms. With `runInterruptible(Dispatchers.IO)` it returned after 50 ms (tested). This works only if the library reacts to interrupts. For JDBC and HTTP, set the time limit of the driver as well.
+- **A time limit does not stop a blocking call.** `withTimeoutOrNull(50)` around `withContext(Dispatchers.IO) { Thread.sleep(500) }` returned after 500 ms. With `runInterruptible(Dispatchers.IO)` it returned after 50 ms (tested). This works only if the library reacts to interrupts. For JDBC and HTTP, set the time limit of the driver as well. Code: [BlockingCalls.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/limits/BlockingCalls.kt).
 - **`ThreadLocal` does not follow a coroutine.** After one suspension, more than 990 of 1,000 coroutines read a wrong value. With `asContextElement` none did (tested). This affects logging context, security context and transactions.
 - **`ThreadLocal` as a cache is useless with virtual threads,** because every task has a new thread.
 - **Pinning:** up to JDK 23, a virtual thread that blocks inside `synchronized` also blocks its platform thread. Since JDK 24 this is solved. Native code and class initialization remain. `ReentrantLock` is therefore no longer needed only for this reason.
@@ -143,7 +145,12 @@ fun CoroutineScope.ledger(input: ReceiveChannel<Command>) = launch {
 }
 ```
 
-Give the channel a limited capacity, so that fast senders have to wait. The owner must not send to itself, and two owners must not wait for each other: with full channels, both stop.
+- Give the channel a limited capacity, so that fast senders have to wait.
+- The owner must not send to itself, and two owners must not wait for each other: with full channels, both stop.
+- **Think about the end of the owner.** In the short form above, a caller waits forever if the owner is cancelled before it replies. Two things are needed (tested): create the reply with `CompletableDeferred(parent = owner)`, and cancel the channel when the owner ends. Otherwise callers hang while waiting for the reply or for a place in the queue.
+- An exception in the owner ends it for everyone. Check the arguments before sending.
+
+**Code:** the same account in three protected forms with one common test: [synchronized](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/SynchronizedAccount.kt) | [Mutex](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/MutexAccount.kt) | [one owner](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/OwnedAccount.kt). The mistake: [UnsafeAccount.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/UnsafeAccount.kt)
 
 ## 19.5 Rules for locks and Mutex
 
@@ -193,6 +200,8 @@ fun transfer(from: Account, to: Account, amount: Long) {
 
 With `from.lock` before `to.lock`, two opposite transfers block each other (tested). The same rule applies to rows in the database: update them in the order of their key.
 
+**Code:** [Transfer.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/locks/Transfer.kt) with and without order | [DailyLimit.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/locks/DailyLimit.kt) for self-deadlock with `Mutex`
+
 **Four forms of deadlock in one process**
 
 | Form | Example | Prevention |
@@ -223,7 +232,7 @@ With `from.lock` before `to.lock`, two opposite transfers block each other (test
 | JFR event `jdk.VirtualThreadPinned` | Virtual threads that block their platform thread | From the documentation |
 | `DebugProbes` from `kotlinx-coroutines-debug` | Running and waiting coroutines with their creation point | From the documentation |
 | `runTest` | Order and time limits with virtual time. No real parallelism | Used in `patterns-gof` |
-| Barrier in the test | Forces a certain overlap, see [UnprotectedHolderTest](../patterns-gof/src/test/kotlin/ch/typedef/design/patterns/gof/singleton/classic/UnprotectedHolderTest.kt) | Used in `patterns-gof` |
+| Barrier in the test | Forces a certain overlap, see [UnsafeTransferTest](../concurrency/src/test/kotlin/ch/typedef/design/concurrency/locks/UnsafeTransferTest.kt) and [UnprotectedHolderTest](../patterns-gof/src/test/kotlin/ch/typedef/design/patterns/gof/singleton/classic/UnprotectedHolderTest.kt) | Used in `patterns-gof` and `concurrency` |
 | [Lincheck](https://kotlinlang.org/docs/lincheck-guide.html) | Goes through possible orders of execution systematically, finds deadlocks too | From the documentation |
 | [jcstress](https://github.com/openjdk/jcstress) | Errors in the use of the memory model | From the documentation |
 
@@ -231,6 +240,7 @@ With `from.lock` before `to.lock`, two opposite transfers block each other (test
 - Take three dumps with a few seconds between them. What does not move is the problem.
 - Give threads and coroutines names (`CoroutineName`).
 - In operation, a waiting time that grows is the earliest sign. Measure the time spent waiting for a lock, a connection and a pool.
+- A test for a deadlock needs an upper time limit itself. Otherwise the build hangs instead of failing.
 - A test that passes a thousand times proves nothing. Prefer a design that needs no such test.
 
 ## 19.7 Distributed deadlocks
@@ -250,6 +260,8 @@ sequenceDiagram
 ```
 
 We rebuilt this with two pools in one process: without a time limit, no request had finished after one second and A answered nothing else. With a limit of 200 ms, A was usable again (tested). The JVM reported nothing in either case.
+
+**Code:** [CircularServices.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/services/CircularServices.kt)
 
 | Form | How it arises | Prevention |
 |---|---|---|

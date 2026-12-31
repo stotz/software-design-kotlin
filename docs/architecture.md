@@ -15,6 +15,7 @@ The project is a collection of examples, not an application. It has no network, 
 | `domain` | Value objects shared by the examples | Only the standard library |
 | `patterns-gof` | GoF patterns, one package per pattern | `domain`, `kotlinx-coroutines-core` |
 | `di` | Payment service, its ports and adapters, composition root | `domain` |
+| `concurrency` | Protected state, locks, limits and deadlocks, one package per topic | `domain`, `kotlinx-coroutines-core` |
 
 In `patterns-gof`, each pattern package has one subpackage per solution: `classic`, `kotlin`, `coroutines`. Types used by several solutions are in the pattern package itself.
 
@@ -48,6 +49,7 @@ The service knows only the interface. Only the composition root knows the implem
 - Value objects, strategies, decorators and the service have no mutable state.
 - Whether a payment id is new is decided by the store in one step, not by the service.
 - Classes that are not thread-safe say so in their KDoc: `PaymentOrder` (classic) and `UnprotectedHolder`.
+- In `concurrency`, names that start with `Unsafe` or `unsafe` show a mistake and must not be used.
 
 ## Decisions
 
@@ -55,9 +57,10 @@ The service knows only the interface. Only the composition root knows the implem
 |---|---|---|
 | 2026-12-31 | Expected failures are results, programming errors are exceptions | A rejected payment is a normal case. Mixed currencies are a mistake in the calling code |
 | 2026-12-31 | `Money` never rounds silently | `of` rejects too many decimals, `rounded` requires an explicit rule |
-| 2026-12-31 | Coroutines only in `patterns-gof` | The other modules contain nothing that waits |
+| 2026-12-31 | Coroutines only in `patterns-gof` and `concurrency` | The other modules contain nothing that waits |
 | 2026-12-31 | No DI container and no mocking framework | Constructors and in-memory adapters are enough and show the principle |
 | 2026-12-31 | Contract tests as abstract classes | Solutions with the same behavior must pass the same test |
+| 2026-12-31 | Mistakes are part of the production code in `concurrency` | Readers find them next to the solution, and tests show their effect |
 
 ---
 

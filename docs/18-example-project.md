@@ -69,7 +69,7 @@ dependencies {
 flowchart LR
     gof["patterns-gof"]:::app --> domain["domain"]:::app
     di["di"]:::app --> domain
-    concurrency["concurrency"]:::neutral -.-> domain
+    concurrency["concurrency"]:::app --> domain
     integration["integration"]:::neutral -.-> domain
 
     classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -91,8 +91,12 @@ Create a module only when its first example is written.
 | `patterns-gof` | Observer: order status | Classic, coroutines |
 | `patterns-gof` | Singleton: holder and `object` | Classic, Kotlin |
 | `di` | Payment service with composition root | Kotlin |
+| `concurrency` | Account: without protection, `synchronized`, `Mutex`, one owner | Mistake, threads, coroutines |
+| `concurrency` | Transfer between two accounts, daily limit | Mistake, threads, coroutines |
+| `concurrency` | Parallel limit, time limit for blocking calls | Threads, coroutines |
+| `concurrency` | Two services that block each other | Mistake, threads |
 
-Structure and decisions: [architecture](architecture.md). Requirements: [specification](spec_patterns_pilot.md).
+Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md).
 
 ## 18.3 Rules for examples
 
