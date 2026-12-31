@@ -44,6 +44,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 
 - [Architecture of the example project](architecture.md)
 - [Pilot with GoF patterns and dependency injection](spec_patterns_pilot.md)
+- [Module concurrency](spec_concurrency.md)
 
 ## Template for new entries
 
