@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Implemented. Approved on 2026-12-31. AC-8 stays open until `./gradlew build` has run with JDK 25
+- Status: Implemented. Approved and built with `./gradlew build` on 2026-12-31
 - Repositories: `software-design-kotlin`, modules `domain`, `patterns-gof` and `di`
 
 ## Goal

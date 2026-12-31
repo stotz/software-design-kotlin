@@ -61,7 +61,7 @@ dependencies {
 | `di` | Constructor injection, composition root, lifetimes | [4](04-solid-ioc-di.md) | 1 |
 | `foundations` | Clean code, SOLID | [1](01-foundations.md), [4.1](04-solid-ioc-di.md#41-solid), [15](15-readable-code.md) | 2 |
 | `patterns-posa` | Layers, pipes and filters, broker, reactor | [6](06-patterns.md) | 3 |
-| `concurrency` | Solutions from section [17](17-kotlin-solutions.md) | [10](10-concurrency.md), [17](17-kotlin-solutions.md) | 3 |
+| `concurrency` | Solutions from section [17](17-kotlin-solutions.md), locks and deadlocks | [10](10-concurrency.md), [17](17-kotlin-solutions.md), [19](19-threads-and-coroutines.md) | 3 |
 | `integration` | Outbox, idempotency, retry | [8](08-integration-and-messaging.md), [17](17-kotlin-solutions.md) | 4 |
 | `architecture-tests` | Layer rules | [3.5](03-boundaries-and-coupling.md#35-keeping-boundaries-intact), [17.18](17-kotlin-solutions.md#1718-enforcing-the-rules-in-the-build) | 4 |
 

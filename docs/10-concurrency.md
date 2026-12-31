@@ -21,7 +21,7 @@
 | Concurrent collections, queues, latches, caches | JCIP ch. 5 |
 | Executors and thread pools | JCIP ch. 6, 8 |
 | Cancellation and shutdown | JCIP ch. 7 |
-| Deadlocks | JCIP ch. 10 |
+| Deadlocks | JCIP ch. 10, see [19.5](19-threads-and-coroutines.md#195-rules-for-locks-and-mutex) |
 | Performance and scalability | JCIP ch. 11 |
 | Testing concurrent code | JCIP ch. 12 |
 
@@ -33,7 +33,9 @@
 
 **Gist:** Decide where threads live and where data is handed over.
 
-**Read:** POSA2 ch. 3, 5 | POSA4 ch. 15-16 | PragProg ch. 6
+**Read:** POSA4 ch. 15-16 | POSA2 ch. 3, 5 | PragProg ch. 6
+
+**Details:** choice between threads, virtual threads and coroutines, rules for locks and deadlocks in [section 19](19-threads-and-coroutines.md)
 
 ## 10.4 Coroutines and structured concurrency
 

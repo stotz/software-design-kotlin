@@ -123,6 +123,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Kotlin in practice](docs/16-kotlin-in-practice.md)
 - [Kotlin solutions](docs/17-kotlin-solutions.md)
 - [Example project](docs/18-example-project.md)
+- [Threads, virtual threads and coroutines](docs/19-threads-and-coroutines.md)
 
 **Reference**
 

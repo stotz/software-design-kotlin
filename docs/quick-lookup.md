@@ -25,6 +25,10 @@
 | Which pattern is there beyond GoF? | see [6.7](06-patterns.md#67-patterns-beyond-gof) |
 | Is this pattern safe with several threads? | see [6.9](06-patterns.md#69-gof-patterns-and-concurrency) |
 | Do coroutines improve this pattern? | see [6.8](06-patterns.md#68-patterns-and-coroutines) |
+| Threads, virtual threads or coroutines? | see [19.2](19-threads-and-coroutines.md#192-choosing) |
+| Do I need a lock here, and which one? | see [19.4](19-threads-and-coroutines.md#194-protecting-state), [19.5](19-threads-and-coroutines.md#195-rules-for-locks-and-mutex) |
+| Why does nothing move any more? | see [19.6](19-threads-and-coroutines.md#196-finding-the-problem) |
+| Can my services block each other? | see [19.7](19-threads-and-coroutines.md#197-distributed-deadlocks) |
 
 ---
 

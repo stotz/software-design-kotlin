@@ -32,6 +32,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 16. [Kotlin in practice](16-kotlin-in-practice.md)
 17. [Kotlin solutions](17-kotlin-solutions.md)
 18. [Example project](18-example-project.md)
+19. [Threads, virtual threads and coroutines](19-threads-and-coroutines.md)
 
 ## Reference
 
@@ -60,7 +61,6 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 **Open topics**
 
 - [ ] Observability (logs, metrics, traces)
-- [ ] Virtual threads beyond their use as a coroutine dispatcher
 - [ ] Requirements engineering
 - [ ] Performance engineering
 

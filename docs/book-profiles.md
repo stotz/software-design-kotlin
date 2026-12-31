@@ -133,6 +133,53 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 
 **Skim or skip:** sample code, Flyweight, Interpreter, appendices
 
+## POSA2 - Patterns for Concurrent and Networked Objects (2000)
+
+**Basis:** problem, solution, consequences and parts of the variants of the 13 patterns in chapters 3 to 5. Not read: implementation sections, chapters 1, 2, 6 to 8.
+
+**In short:** Still useful for the reasons and costs behind concurrency designs. The code is C++ from before the memory model.
+
+**Strengths**
+- Every pattern lists its drawbacks openly, for example hard debugging with Reactor and Proactor.
+- Explains nested monitor lockout with a short example that is still valid today.
+- Separates who runs the code (Active Object, Monitor Object) from how access is protected (chapter 4).
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Double-Checked Locking, ch. 4 | Relies on `volatile` and on memory barriers for single processors | [17.20](17-kotlin-solutions.md#1720-singleton-and-double-checked-locking), POSA4 ch. 16 |
+| Active Object, ch. 5 | Six participants for something a coroutine with a channel does today | [19.4](19-threads-and-coroutines.md#194-protecting-state) |
+| Proactor, ch. 3 | Completion handlers split the program flow | Suspending functions |
+| All of ch. 3 | Written for people who build servers and middleware | Use the pattern to understand Netty, do not implement it |
+
+**Missing:** structured concurrency, cancellation of subtasks, virtual threads, deadlocks across services
+
+**Read first:** consequences of Monitor Object, Active Object and Half-Sync/Half-Async, then Thread-Safe Interface
+
+**Skim or skip:** implementation sections, Leader/Followers and Asynchronous Completion Token unless you build middleware
+
+## POSA4 - A Pattern Language for Distributed Computing (2007)
+
+**Basis:** chapters 15 and 16 in full. The other chapters have not been read yet, so this is not a judgement of the whole book.
+
+**In short:** For concurrency the better entry than POSA2: about 45 pages, one to three per pattern, and more careful.
+
+**Strengths**
+- Begins with avoiding locks: immutable and copied values stand next to the lock patterns as equals.
+- The introduction to chapter 16 explains lock scope, reentrancy and lock order in a few pages.
+- Diagrams show which pattern leads to which.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| All patterns | Too short to implement from | POSA2 for details, JCIP for Java |
+| Copied Value, ch. 16 | Mostly a topic for C++. In Kotlin immutable values are enough | [19.4](19-threads-and-coroutines.md#194-protecting-state) |
+| Ch. 15 | States itself that it is not a general guide to concurrency models | [19.2](19-threads-and-coroutines.md#192-choosing), KtCoroutines |
+
+**Read first:** introduction to chapter 16, then Immutable Value, Thread-Safe Interface and Future
+
 ---
 
 [Project](../README.md) | [Overview](README.md)

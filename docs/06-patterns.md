@@ -98,6 +98,8 @@
 
 ## 6.4 POSA patterns worth knowing well
 
+The patterns on concurrency and synchronization, with their drawbacks and today's form, are in [19.3](19-threads-and-coroutines.md#193-the-posa-patterns-today).
+
 - **Layers:** each layer uses only the one below. Clear structure, but changes may ripple through all layers.
 - **Pipes and Filters:** independent steps connected by data streams. Easy to recombine, weak for shared state.
 - **Broker:** decouples clients from the location of services. Foundation of RPC and middleware.
@@ -116,7 +118,7 @@
 | Event handling | POSA4 ch. 11 |
 | Designing interfaces | POSA4 ch. 12 |
 | Splitting components | POSA4 ch. 13 |
-| Concurrency and synchronization | POSA4 ch. 15-16 |
+| Concurrency and synchronization | POSA4 ch. 15-16, see [19.3](19-threads-and-coroutines.md#193-the-posa-patterns-today) |
 | Adaptation and extension | POSA4 ch. 18 |
 | Resource management | POSA4 ch. 20 |
 | Database access | POSA4 ch. 21 |
@@ -195,7 +197,7 @@ flowchart TB
 **Remember**
 - `suspend` spreads to all callers. Keep calculations and domain rules free of it, use it at the edges.
 - A coroutine does not make a wrong design right. Shared state still needs protection, see [17.5](17-kotlin-solutions.md#175-check-and-update-across-a-suspension).
-- For a few blocking tasks, plain threads or virtual threads can be simpler.
+- For a few blocking tasks, plain threads or virtual threads can be simpler, see [19.2](19-threads-and-coroutines.md#192-choosing).
 
 **Read:** KtCoroutines, chapters on `SharedFlow`, `StateFlow` and channels | POSA2 ch. 5 for the classic forms
 
@@ -228,7 +230,7 @@ flowchart TB
 **Remember**
 - Three rules cover most rows: immutable data, no foreign code inside a lock, one owner for changing state.
 
-**Read:** JCIP ch. 2-5, 10 | POSA2 ch. 4-5
+**Read:** JCIP ch. 2-5, 10 | POSA2 ch. 4-5 | rules for locks in [19.5](19-threads-and-coroutines.md#195-rules-for-locks-and-mutex)
 
 ---
 
