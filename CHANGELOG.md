@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Payment service with constructor injection and composition root in `di`
 - Architecture description with decisions
 - Threads, virtual threads and coroutines compared, with the POSA patterns, rules for locks, and deadlocks in one process and between services
-- Specification of the module `concurrency`
+- Specification of the module `concurrency`, and of its second step with parallel work and a bounded pool
 - Module `concurrency`: protected account in three forms, transfer with fixed lock order, parallel limit, time limit for blocking calls, and two services that block each other
 - `Money.minus`
 - Profiles of POSA2 and POSA4 for the chapters on concurrency

@@ -139,6 +139,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Architecture](docs/architecture.md)
 - [Specification: pilot](docs/spec_patterns_pilot.md)
 - [Specification: module concurrency](docs/spec_concurrency.md)
+- [Specification: parallel work and bounded pool](docs/spec_concurrency_parallel_work.md)
 - [Changelog](CHANGELOG.md)
 
 ---
