@@ -95,8 +95,10 @@ Create a module only when its first example is written.
 | `concurrency` | Transfer between two accounts, daily limit | Mistake, threads, coroutines |
 | `concurrency` | Parallel limit, time limit for blocking calls | Threads, coroutines |
 | `concurrency` | Two services that block each other | Mistake, threads |
+| `concurrency` | Page with required and optional part, parallel processing, first answer wins | Mistake, coroutines |
+| `concurrency` | Bounded pool | Coroutines |
 
-Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md).
+Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md), [parallel work and bounded pool](spec_concurrency_parallel_work.md).
 
 ## 18.3 Rules for examples
 
@@ -109,6 +111,7 @@ Structure and decisions: [architecture](architecture.md). Requirements: [pilot](
 - Patterns beyond GoF ([6.7](06-patterns.md#67-patterns-beyond-gof)) belong in the module of their topic: `domain`, `di`, `concurrency` or `integration`.
 - All documentation is in English, including specifications. This differs from the default of the AI workflow (German), so record it in `AI_PROJECT.md`.
 - Diagrams are Mermaid in the Markdown, with the colors and rules of `doku-standard` in [ai-development-workflow](https://github.com/stotz/ai-development-workflow). A class is named after its role, and a role keeps its color.
+- No code with gaps, in the documentation either: what is opened is closed, arguments are checked, shared fields are protected. If something is left out on purpose, the text says so.
 - Only code of our own, no code from the books. The documentation names the book and chapter.
 - Topics without useful code, such as bounded contexts or team structure, stay text.
 

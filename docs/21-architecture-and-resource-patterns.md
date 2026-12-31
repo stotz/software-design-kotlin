@@ -279,41 +279,101 @@ class BoundedPool<R : Any>(
     size: Int,
     private val open: suspend () -> R,
     private val isUsable: (R) -> Boolean,
-    private val close: (R) -> Unit,
-) {
-    private val permits = Semaphore(size) // upper limit
+    private val closeResource: (R) -> Unit,
+    private val onCloseFailure: (Exception) -> Unit,
+) : AutoCloseable {
+    init {
+        require(size > 0) { "Size must be positive: $size" }
+    }
+
+    private val permits = Semaphore(size)
     private val idle = ConcurrentLinkedDeque<R>()
 
-    suspend fun <T> use(limit: Duration, block: suspend (R) -> T): T {
+    @Volatile
+    private var closed = false
+
+    suspend fun <T> use(
+        limit: Duration,
+        block: suspend (R) -> T,
+    ): T {
+        require(limit.isPositive()) { "Limit must be positive: $limit" }
+        checkOpen()
         var permit = false
         try {
-            withTimeoutOrNull(limit) {
-                permits.acquire()
-                permit = true // set inside, so that a late timeout cannot lose the permit
-            }
+            acquireWithin(limit, permits::acquire) { permit = true }
             if (!permit) throw PoolExhausted(limit)
-
-            val resource = takeIdle() ?: open()
-            var clean = false
-            try {
-                return block(resource).also { clean = true }
-            } finally {
-                if (clean) idle.addFirst(resource) else close(resource) // state unknown: do not reuse
-            }
+            checkOpen() // may have been closed while waiting
+            return lend(takeIdle() ?: open(), block)
         } finally {
             if (permit) permits.release()
         }
     }
 
+    override fun close() {
+        closed = true
+        closeIdle()
+    }
+
+    private suspend fun <T> lend(
+        resource: R,
+        block: suspend (R) -> T,
+    ): T {
+        var reusable = false
+        try {
+            return block(resource).also { reusable = true }
+        } finally {
+            if (reusable) giveBack(resource) else discard(resource)
+        }
+    }
+
+    private fun giveBack(resource: R) {
+        idle.addFirst(resource)
+        if (closed) closeIdle() // close() may have run just before the resource was added
+    }
+
     private fun takeIdle(): R? {
         while (true) {
             val resource = idle.pollFirst() ?: return null
-            if (isUsable(resource)) return resource
-            close(resource)
+            if (usable(resource)) return resource
+            discard(resource)
         }
+    }
+
+    private fun usable(resource: R): Boolean =
+        try {
+            isUsable(resource)
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun closeIdle() {
+        while (true) discard(idle.pollFirst() ?: return)
+    }
+
+    private fun discard(resource: R) {
+        try {
+            closeResource(resource)
+        } catch (e: Exception) {
+            onCloseFailure(e)
+        }
+    }
+
+    private fun checkOpen() = check(!closed) { "Pool is closed" }
+}
+
+internal suspend fun acquireWithin(
+    limit: Duration,
+    acquire: suspend () -> Unit,
+    onAcquired: () -> Unit,
+) {
+    withTimeoutOrNull(limit) {
+        acquire()
+        onAcquired()
     }
 }
 ```
+
+**Code:** [BoundedPool.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/resources/BoundedPool.kt) with tests. For learning only, use HikariCP for database connections.
 
 **The rules behind it**
 
@@ -324,9 +384,11 @@ class BoundedPool<R : Any>(
 | Give back in `finally`, or better only through `use` | Each error costs one connection until none is left |
 | Check before lending | The first request after a network interruption fails |
 | Discard after an error | An open transaction or changed session setting reaches the next user |
+| Close idle resources at the end, those in use when they come back | Connections stay open after a restart until the database gives up on them |
+| Report failures while closing, but do not throw them | They hide the real failure of the work |
 | Never take a second one while holding the first | See below |
 
-**Why `permit` is set inside the time limit:** the limit can expire in the moment between acquiring and returning. If the block only returned `true`, the result would be lost, the permit would stay taken, and the pool would shrink by one each time (tested with a request that had to wait and an artificial delay at this point).
+**Why `onAcquired` is called inside the time limit:** the limit can expire in the moment between acquiring and returning. If the block only returned `true`, the result would be lost, the permit would stay taken, and the pool would shrink by one each time (tested with a request that had to wait and an artificial delay at this point).
 
 **One request, two connections.** Four requests each take one connection and then need a second one, for example for an audit entry in its own transaction. With a pool of four all of them wait forever, or until the limit. Tested: with size 4 all four requests failed, with size 5 all succeeded.
 
@@ -354,6 +416,8 @@ The formula prevents only the standstill. The better solution is one connection 
 
 ```kotlin
 class LruCache<K : Any, V : Any>(private val maxSize: Int) {
+    init { require(maxSize > 0) { "Size must be positive: $maxSize" } }
+
     private val entries = object : LinkedHashMap<K, V>(16, 0.75f, true) { // true: order of access
         override fun removeEldestEntry(eldest: Map.Entry<K, V>): Boolean = size > maxSize
     }
@@ -363,6 +427,11 @@ class LruCache<K : Any, V : Any>(private val maxSize: Int) {
 
     fun put(key: K, value: V) {
         synchronized(entries) { entries[key] = value }
+    }
+
+    /** Needed as soon as the value changes at its source. */
+    fun remove(key: K) {
+        synchronized(entries) { entries.remove(key) }
     }
 }
 ```
@@ -396,6 +465,7 @@ class LeaseTable(private val now: () -> Instant) {
 
     @Synchronized
     fun acquire(resource: String, holder: String, duration: Duration): Lease? {
+        require(duration.isPositive()) { "Duration must be positive: $duration" }
         val existing = current[resource]
         if (existing != null && existing.until > now()) return null
         return Lease(resource, holder, ++lastToken, now() + duration.toJavaDuration())
@@ -404,13 +474,20 @@ class LeaseTable(private val now: () -> Instant) {
 
     @Synchronized
     fun renew(lease: Lease, duration: Duration): Lease? {
+        require(duration.isPositive()) { "Duration must be positive: $duration" }
         if (current[lease.resource] != lease || lease.until <= now()) return null
         return lease.copy(until = now() + duration.toJavaDuration()).also { current[lease.resource] = it }
     }
+
+    /** Gives the resource back early. A lease that has been replaced in the meantime has no effect. */
+    @Synchronized
+    fun release(lease: Lease): Boolean = current.remove(lease.resource, lease)
 }
 
 class FencedStore {
     private var highest = 0L // protected by this
+
+    @get:Synchronized
     var value: String? = null
         private set
 

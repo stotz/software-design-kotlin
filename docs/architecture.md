@@ -15,7 +15,7 @@ The project is a collection of examples, not an application. It has no network, 
 | `domain` | Value objects shared by the examples | Only the standard library |
 | `patterns-gof` | GoF patterns, one package per pattern | `domain`, `kotlinx-coroutines-core` |
 | `di` | Payment service, its ports and adapters, composition root | `domain` |
-| `concurrency` | Protected state, locks, limits and deadlocks, one package per topic | `domain`, `kotlinx-coroutines-core` |
+| `concurrency` | Protected state, locks, limits, deadlocks, parallel work and a bounded pool, one package per topic | `domain`, `kotlinx-coroutines-core` |
 
 In `patterns-gof`, each pattern package has one subpackage per solution: `classic`, `kotlin`, `coroutines`. Types used by several solutions are in the pattern package itself.
 
@@ -60,6 +60,7 @@ The service knows only the interface. Only the composition root knows the implem
 | 2026-12-31 | Coroutines only in `patterns-gof` and `concurrency` | The other modules contain nothing that waits |
 | 2026-12-31 | No DI container and no mocking framework | Constructors and in-memory adapters are enough and show the principle |
 | 2026-12-31 | Contract tests as abstract classes | Solutions with the same behavior must pass the same test |
+| 2026-12-31 | `BoundedPool` is an example, not a library | It shows the rules for sizing and reviewing. In production HikariCP is used |
 | 2026-12-31 | Mistakes are part of the production code in `concurrency` | Readers find them next to the solution, and tests show their effect |
 
 ---

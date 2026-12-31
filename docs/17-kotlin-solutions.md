@@ -869,6 +869,8 @@ suspend fun <A, B> required(first: suspend () -> A, second: suspend () -> B): Pa
     }
 ```
 
+**Code:** [AccountPage.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/AccountPage.kt) with the mistake next to it | [Attempt.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/Attempt.kt)
+
 **Remember**
 - Use `launch` if there is no result. A failure in `launch` is never silent.
 - `null` hides the reason. Log it, or return a result type if the caller has to distinguish.
@@ -918,6 +920,8 @@ suspend fun importAll(
 | Collector ends early, for example `take(3)` | Source and workers are cancelled |
 | Slow collector | Workers wait, the source waits. The buffers are limited: with the default size, 152 elements had been taken from an endless source when 20 were processed |
 
+**Code:** [ParallelMap.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/ParallelMap.kt) with the mistake next to it
+
 **Remember**
 - `flatMapMerge(concurrency = n)` does the same and is marked as experimental in the version tested.
 - Do not split a pipeline into coroutines for each stage by default. A stage that only calculates costs more for handing over than for working.
@@ -946,7 +950,9 @@ suspend fun <T> firstSuccess(vararg sources: suspend () -> T): T = coroutineScop
             }
             .onFailure { failures += it }
     }
-    throw failures.first().apply { failures.drop(1).forEach(::addSuppressed) }
+    val first = failures.first()
+    failures.filter { it !== first }.forEach(first::addSuppressed) // an exception must not suppress itself
+    throw first
 }
 
 private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
@@ -958,10 +964,13 @@ private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
     }
 ```
 
+**Code:** [FirstSuccess.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/FirstSuccess.kt) with the mistake next to it
+
 **Remember**
 - Only for reading. Never for a payment: the loser may already have been executed when it is cancelled.
 - A loser that blocks its thread is not cancelled, and `coroutineScope` waits for it. The answer then takes as long as the slowest source (tested).
 - It multiplies the load, and it does so most when the systems are already slow. It is not load balancing. A gentler form starts the second request only if the first has not answered after a while (hedged request).
+- With assertions enabled, as in tests, coroutines throw a copy of an exception to improve the stack trace. The suppressed exceptions are then at its `cause` (found by a test).
 - If the sources may disagree, "fastest" is the wrong rule. Decide which one is right.
 
 ## 17.25 Events that must arrive

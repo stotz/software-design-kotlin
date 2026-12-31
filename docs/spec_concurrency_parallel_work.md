@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Draft, waiting for approval
+- Status: Implemented. Approved on 2026-12-31. AC-26 stays open until `./gradlew build` has run
 - Repositories: `software-design-kotlin`, module `concurrency` (second step after [spec_concurrency](spec_concurrency.md))
 
 ## Goal
@@ -54,6 +54,7 @@ Four solutions that exist only as text become tested code: failures with `async`
 - **AC-22:** When the time limit expires exactly between receiving the permit and continuing, then no permit is lost.
 - **AC-23:** Given 4 requests that need 2 resources each, then with size 4 none succeeds, and with size 5 all succeed.
 - **AC-24:** After `close`, idle resources are closed, resources in use are closed when they are given back, and new requests are rejected.
+- **AC-27:** When closing a resource fails, then this is reported separately and does not replace the result or the failure of the work.
 
 **General**
 
@@ -77,6 +78,8 @@ ch.typedef.design.concurrency.resources   BoundedPool, PoolExhausted
 
 - **`attempt`:** runs a suspending block and returns `Result`. It passes on the cancellation of the caller, but treats a time limit inside the block as a failure. Used by `loadPage` and `firstSuccess`, so the rule exists once.
 - **Pool:** `Semaphore` for the upper limit, a concurrent deque for idle resources, access only through `use`. `close` is new compared with the text in 21.8, because a pool without an end leaks its resources in every test.
+- **Failures while closing:** the pool requires a function that receives them. Without it they would either be silent or hide the real failure.
+- **Missing rate:** `loadPage` can report the reason, because `null` alone hides it.
 - **Domain:** `Money` for the balance.
 - **Pool has no mistake class:** the typical mistakes are wrong size and nested use. AC-23 shows both with the correct class.
 
@@ -89,18 +92,49 @@ Rejected alternatives:
 
 ## Test plan
 
-- AC-1 to AC-15, AC-17 to AC-21, AC-23 and AC-24: `runTest` with virtual time, therefore exact times and no waiting
+- AC-1 to AC-15, AC-17 to AC-21, AC-23, AC-24 and AC-27: `runTest` with virtual time, therefore exact times and no waiting
 - AC-10: "does not end" is checked with a time limit in virtual time
 - AC-16: several real threads (`Dispatchers.Default`), upper limit of ten seconds. A passing test shows no error, it does not prove correctness
 - AC-22: the acquiring step is an internal function that receives the acquisition as a parameter. The test passes one that waits, succeeds, and then lets the time limit expire before it returns. A trial has shown that the simple form without the flag loses the permit in this case
 - Expected values are calculated by hand, for example 100 items x 10 ms / 10 workers = 100 ms, or 4 x (2 - 1) + 1 = 5
 - After the tests pass, the code is broken on purpose to check that a test fails
 
-The table with criterion and test is added with the implementation.
+**Where the criteria are tested**
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `AccountPageTest`: failing rate leaves the balance |
+| AC-2 | `AccountPageTest`: failing balance fails the page, and cancels loading the rate |
+| AC-3 | `AccountPageTest`: both parts are loaded at the same time |
+| AC-4 | `AccountPageTest`: time limit of the rate counts as missing rate, cancelled caller gets no page |
+| AC-5 | `AccountPageTest`: unsafe version fails although the failure seems to be caught |
+| AC-6 | `ParallelMapTest`: every item once, workers share the time, never more items than workers |
+| AC-7 | `ParallelMapTest`: failure of one item reaches the collector, and cancels the others |
+| AC-8 | `ParallelMapTest`: collector that stops early ends an endless source |
+| AC-9 | `ParallelMapTest`: empty source, at least one worker is needed |
+| AC-10 | `ParallelMapTest`: unsafe version delivers all results but does not end |
+| AC-11 | `FirstSuccessTest`: fastest answer wins, does not wait for the slower source |
+| AC-12 | `FirstSuccessTest`: failing source does not win |
+| AC-13 | `FirstSuccessTest`: all failures are reported, same exception from two sources |
+| AC-14 | `FirstSuccessTest`: at least one source is needed |
+| AC-15 | `FirstSuccessTest`: unsafe version waits for the slower source |
+| AC-16 | `BoundedPoolTest`: never more resources open than allowed and never two users of one |
+| AC-17 | `BoundedPoolTest`: waiting ends at the limit, pool is usable after somebody waited in vain |
+| AC-18 | `BoundedPoolTest`: resource is used again |
+| AC-19 | `BoundedPoolTest`: resource is closed after a failure, and after a cancellation |
+| AC-20 | `BoundedPoolTest`: unusable resource is closed and replaced |
+| AC-21 | `BoundedPoolTest`: failure while opening returns the permit |
+| AC-22 | `BoundedPoolTest`: permit is not lost when the limit expires at the last moment |
+| AC-23 | `BoundedPoolTest`: requests with two resources need a larger pool |
+| AC-24 | `BoundedPoolTest`: section End, six tests |
+| AC-25 | Review of the KDoc |
+| AC-26 | Build run |
+| AC-27 | `BoundedPoolTest`: failure while closing does not hide the failure of the work |
 
 ## Impact
 
 - Documentation: 17.22 to 17.24 and 21.8 link to the code. 21.8 gets `close`. Contents in [18](18-example-project.md), [architecture](architecture.md) and the changelog are extended
+- Example code in 21.9 and 21.10 is completed as well: removing from the cache, giving back a lease early, checked arguments
 - Existing code: unchanged
 - Becomes obsolete: nothing
 
