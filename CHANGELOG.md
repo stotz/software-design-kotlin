@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Module `concurrency`: protected account in three forms, transfer with fixed lock order, parallel limit, time limit for blocking calls, and two services that block each other
 - `Money.minus`
 - Profiles of POSA2 and POSA4 for the chapters on concurrency
+- Kinds of tests, test doubles, golden master, properties, and how to test a singleton and other patterns
+- Kotlin instead of Lombok
 - Mutation tests with PIT in `domain` (`./gradlew :domain:pitest`), with an explanation of the output, and a list of the faults set by hand in `concurrency`
 - Parallel work in `concurrency`: page with required and optional part, processing with several workers, first answer wins, and a bounded pool that can be closed
 - Architecture patterns of POSA1 and resource patterns of POSA3 with drawbacks, tested code and a checklist

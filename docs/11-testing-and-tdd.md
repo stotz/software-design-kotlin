@@ -2,6 +2,8 @@
 
 [Project](../README.md) | [Overview](README.md)
 
+All kinds of tests in one table, test doubles, golden master, and how to test a singleton and other patterns: [22](22-kinds-of-tests.md).
+
 ## 11.1 What makes a good test
 
 **Gist:** Four properties: protection against regressions, resistance to refactoring, fast feedback, maintainability.
@@ -24,6 +26,8 @@
 ## 11.3 Mocks
 
 **Gist:** Mock what crosses the system boundary and is visible outside, such as a message bus. Do not mock internal collaboration.
+
+**See:** the five kinds of test doubles with code in [22.2](22-kinds-of-tests.md#222-test-doubles)
 
 **Read:** UnitTest ch. 5, 9
 
@@ -52,6 +56,8 @@
 **Gist:** Describe properties that always hold and let the tool generate inputs.
 
 **Example:** Parsing a formatted IBAN returns the original value.
+
+**See:** code and a list of rules in [22.4](22-kinds-of-tests.md#224-properties-and-fuzzing)
 
 **Read:** PragProg ch. 7 (Topic 42)
 

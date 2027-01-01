@@ -133,6 +133,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Threads, virtual threads and coroutines](docs/19-threads-and-coroutines.md)
 - [Review exercises](docs/20-review-exercises.md)
 - [Architecture and resource patterns](docs/21-architecture-and-resource-patterns.md)
+- [Kinds of tests and hard-to-test code](docs/22-kinds-of-tests.md)
 
 **Reference**
 

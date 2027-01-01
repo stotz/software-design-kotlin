@@ -108,6 +108,38 @@ EffKotlin has numbered chapters and items. The other Kotlin volumes do not numbe
 
 **Kotlin solution:** see [17.2](17-kotlin-solutions.md#172-do-not-lose-results), [17.18](17-kotlin-solutions.md#1718-enforcing-the-rules-in-the-build)
 
+## 16.8 Kotlin instead of Lombok
+
+**Gist:** Lombok generates what Java is missing. Kotlin has most of it in the language, so Lombok is not needed in Kotlin code.
+
+| Lombok | Kotlin |
+|---|---|
+| `@Getter`, `@Setter` | Properties |
+| `@Data`, `@Value` | `data class` with `val` |
+| `@Builder` | Named arguments and default values |
+| `@With` | `copy` |
+| `@NonNull` | Type without `?` |
+| `@SneakyThrows` | Not necessary, there are no checked exceptions |
+| `@Synchronized` | `@Synchronized` of Kotlin, `synchronized`, or `Mutex`, see [19.5](19-threads-and-coroutines.md#195-rules-for-locks-and-mutex) |
+| `@Slf4j` | One line for the logger |
+
+**What is wrong with Lombok?** Not that code is generated. A `data class` generates `equals`, `hashCode` and `copy` as well. The difference is who does it:
+
+| | Kotlin | Lombok |
+|---|---|---|
+| Defined in | The language. Compiler, IDE and debugger know the rules | An add-on that changes the syntax tree of the Java compiler. The standard for annotation processors allows only new files |
+| New JDK | No effect | Can stop compiling until Lombok is updated |
+| Debugging | Generated functions are few and known | What runs is not what you read |
+| Other tools | No special treatment | Each IDE and each processor needs support for it |
+
+**Remember**
+- **Java and Kotlin in the same module:** if the Java classes use Lombok, Kotlin needs the Lombok compiler plugin to see the generated functions. Without it, use separate modules or convert the Java classes.
+- In Java, records replace a large part of Lombok today.
+- A `data class` has limits of its own: arrays are compared by reference (use a `List`), `copy` can bypass the factory ([16.3](#163-equality-and-data-classes)), and new properties break binary compatibility ([17.14](17-kotlin-solutions.md#1714-extending-a-public-function)).
+- Neither `data class` nor `@Data` fits an entity of an object-relational mapper. `hashCode` changes when a field changes, and the entity is then no longer found in a `HashSet`.
+
+**Read:** [Kotlin: Lombok compiler plugin](https://kotlinlang.org/docs/lombok.html)
+
 ---
 
 [Project](../README.md) | [Overview](README.md)

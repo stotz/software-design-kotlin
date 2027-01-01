@@ -35,6 +35,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 19. [Threads, virtual threads and coroutines](19-threads-and-coroutines.md)
 20. [Review exercises](20-review-exercises.md)
 21. [Architecture and resource patterns](21-architecture-and-resource-patterns.md)
+22. [Kinds of tests and hard-to-test code](22-kinds-of-tests.md)
 
 ## Reference
 

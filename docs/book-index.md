@@ -17,6 +17,7 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 | API | Patterns for API Design - Zimmermann et al. | 2022 | ✅ |
 | APoSD | A Philosophy of Software Design - Ousterhout | 2nd, 2021 | ✅ |
 | Brain | The Programmer's Brain - Hermans | 2021 | ✅ |
+| BSRS | Building Secure and Reliable Systems - Adkins et al. | 2020. So far only the testing chapter, p. 271-282. [Free online](https://google.github.io/building-secure-and-reliable-systems/raw/toc.html) | 📖 |
 | CD | Continuous Delivery - Humble, Farley | 2010 | ✅ |
 | CleanArch | Clean Architecture - Martin | 2017 | ✅ |
 | Coupling | Balancing Coupling in Software Design - Khononov | 2024 | ✅ |
@@ -51,6 +52,7 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 | PragProg | The Pragmatic Programmer - Thomas, Hunt | 20th Anniversary, 2019 | ✅ |
 | Refactoring | Refactoring - Fowler | 2nd, 2018 | ✅ |
 | ReleaseIt | Release It! - Nygard | 2nd, 2018 | ✅ |
+| SAPAP | Software Architecture Patterns, Antipatterns, and Pitfalls - Richards, Ford, Gandhi | 2026. So far only contents and testability (p. 37) | 📖 |
 | SecDesign | Secure by Design - Bergh Johnsson, Deogun, Sawano | 2019 | ✅ |
 | SemWeb | Semantic Web for the Working Ontologist - Allemang, Hendler, Gandon | 3rd, 2020 | ✅ |
 | SICP | Structure and Interpretation of Computer Programs - Abelson, Sussman | 2nd, 1996 | ✅ |

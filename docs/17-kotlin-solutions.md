@@ -617,7 +617,7 @@ sequenceDiagram
 
 **Two problems, often mixed up:** "only one instance exists" is often needed. "Everyone can reach it globally" causes the damage: hidden dependencies and tests that affect each other.
 
-**Default:** create one instance in the composition root and pass it in. This is eager, needs no lock, and tests use their own instance.
+**Default:** create one instance in the composition root and pass it in. This is eager, needs no lock, and tests use their own instance. How to test one that already exists: [22.8](22-kinds-of-tests.md#228-testing-a-singleton).
 
 ### What Kotlin does
 

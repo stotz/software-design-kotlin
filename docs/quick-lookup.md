@@ -11,8 +11,11 @@
 | What belongs in one transaction? | LDDD ch. 6 |
 | How do I prevent invalid data? | DMMF ch. 6, SecDesign ch. 5 |
 | Do my tests notice mistakes? | see [11.8](11-testing-and-tdd.md#118-mutation-tests) |
-| What should I mock? | UnitTest ch. 5, 9 |
-| How do I change code without tests? | Legacy ch. 4, 13 |
+| Which kind of test do I need? | see [22.1](22-kinds-of-tests.md#221-which-test-for-which-question) |
+| How do I test a singleton? | see [22.8](22-kinds-of-tests.md#228-testing-a-singleton) |
+| Which patterns are hard to test? | see [22.7](22-kinds-of-tests.md#227-patterns-and-their-testability) |
+| What should I mock? | see [22.2](22-kinds-of-tests.md#222-test-doubles), UnitTest ch. 5, 9 |
+| How do I change code without tests? | see [22.3](22-kinds-of-tests.md#223-golden-master) and [22.6](22-kinds-of-tests.md#226-what-makes-code-hard-to-test), Legacy ch. 4, 13 |
 | How do I change an API safely? | API ch. 8 |
 | How do I handle duplicate messages? | EIP ch. 10 |
 | How do I survive a failing dependency? | ReleaseIt ch. 5 |

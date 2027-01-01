@@ -14,6 +14,8 @@
 
 **Gist:** Each pattern makes one aspect of the design changeable and pays for it with indirection. Decide first what has to vary, then pick the pattern.
 
+How hard each pattern is to test, and how to do it: [22.7](22-kinds-of-tests.md#227-patterns-and-their-testability).
+
 **Creational** (GoF ch. 3)
 
 | Pattern | Lets you vary | Main cost | In Kotlin | Page |
