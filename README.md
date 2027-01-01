@@ -54,6 +54,12 @@ Verbose test output:
 ./gradlew clean test --rerun-tasks -PverboseTests=true
 ```
 
+Mutation tests with PIT, only for the module `domain`:
+
+```shell
+./gradlew :domain:pitest
+```
+
 ## 📁 Project Structure
 
 ```

@@ -60,6 +60,7 @@ The service knows only the interface. Only the composition root knows the implem
 | 2026-12-31 | Coroutines only in `patterns-gof` and `concurrency` | The other modules contain nothing that waits |
 | 2026-12-31 | No DI container and no mocking framework | Constructors and in-memory adapters are enough and show the principle |
 | 2026-12-31 | Contract tests as abstract classes | Solutions with the same behavior must pass the same test |
+| 2026-12-31 | PIT only in `domain`, on request and without a threshold | Few and useful mutations there. For coroutines it mostly changes generated code |
 | 2026-12-31 | `BoundedPool` is an example, not a library | It shows the rules for sizing and reviewing. In production HikariCP is used |
 | 2026-12-31 | Mistakes are part of the production code in `concurrency` | Readers find them next to the solution, and tests show their effect |
 

@@ -10,6 +10,7 @@
 | Which architecture style fits? | FundArch ch. 19 |
 | What belongs in one transaction? | LDDD ch. 6 |
 | How do I prevent invalid data? | DMMF ch. 6, SecDesign ch. 5 |
+| Do my tests notice mistakes? | see [11.8](11-testing-and-tdd.md#118-mutation-tests) |
 | What should I mock? | UnitTest ch. 5, 9 |
 | How do I change code without tests? | Legacy ch. 4, 13 |
 | How do I change an API safely? | API ch. 8 |

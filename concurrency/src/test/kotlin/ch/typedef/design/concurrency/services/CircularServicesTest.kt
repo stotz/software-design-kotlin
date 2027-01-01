@@ -1,5 +1,6 @@
 package ch.typedef.design.concurrency.services
 
+import ch.typedef.design.concurrency.waitUntil
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Timeout
 import java.util.concurrent.CompletableFuture
@@ -87,4 +88,16 @@ class CircularServicesTest {
         assertThat(circular.pay()).isNull()
         assertThat(interrupted.await(10, TimeUnit.SECONDS)).isTrue()
     }
+
+    @Test
+    fun `closing ends the threads of both services`() {
+        val (circular, _) = bothThreadsBusy(limit = null)
+
+        circular.close()
+
+        waitUntil { serviceThreads().isEmpty() }
+    }
+
+    private fun serviceThreads() =
+        Thread.getAllStackTraces().keys.filter { it.name.startsWith("payments") || it.name.startsWith("rates") }
 }

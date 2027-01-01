@@ -29,6 +29,14 @@ class DailyLimitTest {
     }
 
     @Test
+    fun `reading the rest does not block the next call`() = runTest {
+        val limit = DailyLimit(chf("100.00"))
+        limit.remaining()
+
+        assertThat(withTimeoutOrNull(1.minutes) { limit.reserve(chf("1.00")) }).isTrue()
+    }
+
+    @Test
     fun `public function that calls another one blocks itself`() = runTest {
         val limit = UnsafeDailyLimit(chf("100.00"))
 

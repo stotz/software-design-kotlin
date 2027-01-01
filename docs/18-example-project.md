@@ -107,7 +107,7 @@ Structure and decisions: [architecture](architecture.md). Requirements: [pilot](
 - Each pattern names advantages, disadvantages, the better alternative if there is one, and when the classic form is still the right choice.
 - Each pattern states how it behaves with several threads, see [6.9](06-patterns.md#69-gof-patterns-and-concurrency).
 - Solutions with the same behavior pass the same test. Where the behavior differs on purpose, a separate test shows the difference.
-- After the tests pass, break the code on purpose, for example `>` to `>=`, and check that a test fails. This found a gap that the coverage figure alone did not make obvious.
+- After the tests pass, break the code on purpose, for example `>` to `>=`, and check that a test fails. This found several gaps that the coverage figure did not show. In `domain` PIT does this, see [11.8](11-testing-and-tdd.md#118-mutation-tests).
 - Patterns beyond GoF ([6.7](06-patterns.md#67-patterns-beyond-gof)) belong in the module of their topic: `domain`, `di`, `concurrency` or `integration`.
 - All documentation is in English, including specifications. This differs from the default of the AI workflow (German), so record it in `AI_PROJECT.md`.
 - Diagrams are Mermaid in the Markdown, with the colors and rules of `doku-standard` in [ai-development-workflow](https://github.com/stotz/ai-development-workflow). A class is named after its role, and a role keeps its color.

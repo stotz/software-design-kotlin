@@ -13,6 +13,12 @@ class PaymentIdTest {
         assertThat(PaymentId("P-1").toString()).isEqualTo("P-1")
     }
 
+    // As an element of a list the value class becomes an object with a toString of its own
+    @Test
+    fun `text form in a list is the plain value`() {
+        assertThat(listOf(PaymentId("P-1")).toString()).isEqualTo("[P-1]")
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["", " ", "\t"])
     fun `blank id is rejected`(value: String) {

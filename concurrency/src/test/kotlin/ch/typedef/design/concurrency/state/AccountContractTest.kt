@@ -5,12 +5,14 @@ import ch.typedef.design.concurrency.eur
 import ch.typedef.design.concurrency.inParallel
 import ch.typedef.design.domain.Money
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.RepeatedTest
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 /** Behavior that every protected account must have. */
 abstract class AccountContractTest {
@@ -57,6 +59,24 @@ abstract class AccountContractTest {
             .isInstanceOf(IllegalArgumentException::class.java)
             .hasMessage("Currencies differ: CHF and EUR")
         assertThat(runBlocking { account.debit(chf("1.00")) }).isTrue()
+    }
+
+    @Test
+    fun `reading the balance does not block the next call`() = runBlocking<Unit> {
+        val account = account(chf("100.00"))
+        account.balance()
+
+        assertThat(withTimeoutOrNull(10.seconds) { account.debit(chf("1.00")) }).isTrue()
+    }
+
+    // 4 x 10,000 x 0.01 = 400. So many updates that a missing lock loses some of them even on a busy computer
+    @Test
+    fun `no debit is lost`() {
+        val account = account(chf("1000.00"))
+
+        inParallel(4) { runBlocking { repeat(10_000) { account.debit(chf("0.01")) } } }
+
+        assertThat(runBlocking { account.balance() }).isEqualTo(chf("600.00"))
     }
 
     // 1000 / 100 = 10 debits are covered. Repeated, because a single run can pass by chance.
