@@ -40,6 +40,16 @@
 | May I cache this? | see [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor) |
 | What do I do with bad lines in a file? | see [21.3](21-architecture-and-resource-patterns.md#213-pipeline-with-bad-records) |
 | Do I need two-phase commit? | see [21.11](21-architecture-and-resource-patterns.md#2111-several-participants-one-result) |
+| Orchestration or choreography? | see [23.1](23-workflows-and-events.md#231-who-directs-the-workflow) |
+| How do I undo a step in another service? | see [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash), [23.3](23-workflows-and-events.md#233-undo-the-change-do-not-restore-the-old-value) |
+| Why do events get lost? | see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events) |
+| How do I keep messages in order? | see [23.5](23-workflows-and-events.md#235-keeping-the-order-per-key) |
+| All data in the event, or only the key? | see [23.6](23-workflows-and-events.md#236-what-belongs-in-an-event) |
+| How do I build a four-eyes check? | see [24.3](24-security-and-recovery.md#243-four-eyes) |
+| The check is down. Let it pass or stop? | see [24.5](24-security-and-recovery.md#245-open-or-closed-on-failure) |
+| What belongs in an audit log? | see [24.6](24-security-and-recovery.md#246-audit-log) |
+| How do I protect the build? | see [24.7](24-security-and-recovery.md#247-does-production-run-what-was-reviewed) |
+| May I roll back after a security fix? | see [24.8](24-security-and-recovery.md#248-rollback-and-its-limit) |
 | How do I practise reviewing? | see [20](20-review-exercises.md) |
 | Can my services block each other? | see [19.7](19-threads-and-coroutines.md#197-distributed-deadlocks) |
 

@@ -188,7 +188,7 @@ class PaymentReader(formats: List<PaymentFormat>) {
 
 **Worth noticing:** The last variant in the book is a buffer in which every consumer has its own reading position and nothing is deleted on reading. This is the principle of log-based brokers such as Kafka, described in 1996.
 
-**Read:** POSA1 p. 339-343 | [8](08-integration-and-messaging.md)
+**Read:** POSA1 p. 339-343 | SAPAP ch. 14, 23 | version numbers and sensitive data: [23.6](23-workflows-and-events.md#236-what-belongs-in-an-event)
 
 ## 21.6 Choosing a resource pattern
 
@@ -436,13 +436,14 @@ class LruCache<K : Any, V : Any>(private val maxSize: Int) {
 }
 ```
 
-**Four questions for every cache**
+**Five questions for every cache**
 
 | Question | If nobody answers it |
 |---|---|
 | How old may a value be? | A blocked account can still pay for an hour |
 | How large may it become? | Memory leak with a friendly name |
 | What happens on a miss under load? | A hundred requests load the same value, see [17.6](17-kotlin-solutions.md#176-load-a-value-only-once) |
+| Can a slow reader put an old value back? | A change that was removed from the cache returns, see [23.8](23-workflows-and-events.md#238-cache-aside-and-the-late-write) |
 | What is shown if the source is down? | Old values without a note, or an error although a value exists |
 
 **Remember**
@@ -529,7 +530,7 @@ class FencedStore {
 |---|---|
 | Everything in one database | One local transaction. Always the first choice |
 | Database and message | Outbox, see [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once) |
-| Several services | Saga with stored state, see [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager) |
+| Several services | Saga with stored state, see [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash) |
 | Two systems that must not disagree even for a moment, both support it | Two-phase commit with a transaction manager that writes a log. Clarify who resolves open cases in operation |
 
 **Remember:** Before choosing a protocol, ask whether the two pieces of data belong in one place. Then the problem disappears.

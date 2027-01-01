@@ -50,7 +50,9 @@ flowchart LR
 | Event-driven | Decoupling, high load | Hard to trace, eventual consistency | FundArch ch. 15 |
 | Microservices | Independent teams and releases | Operations, distributed data | FundArch ch. 18, LDDD ch. 14 |
 
-**Read:** FundArch ch. 19 (choosing a style) | the classic forms with drawbacks and code: [21.1](21-architecture-and-resource-patterns.md#211-architecture-patterns-today)
+**See:** warning signs such as services that are too small: [23.10](23-workflows-and-events.md#2310-warning-signs-in-an-architecture)
+
+**Read:** FundArch ch. 19 (choosing a style) | SAPAP (patterns inside and between the styles) | the classic forms with drawbacks and code: [21.1](21-architecture-and-resource-patterns.md#211-architecture-patterns-today)
 
 ## 5.5 Splitting a system
 

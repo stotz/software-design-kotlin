@@ -82,6 +82,8 @@
 
 **Read:** LDDD ch. 7-8
 
+**See:** questions before the start in [23.9](23-workflows-and-events.md#239-event-sourcing-questions-before-the-start)
+
 ## 2.10 Discovering the domain
 
 **Gist:** EventStorming explores a process as a sequence of events on a wall, together with domain experts. It exposes gaps, terms and candidate boundaries.

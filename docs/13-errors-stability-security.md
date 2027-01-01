@@ -37,8 +37,17 @@
 **Remember**
 - Validate in this order: origin, size, lexical content, syntax, semantics.
 - Do not put business data into technical exceptions or logs.
+- Decide for every check what happens if it is not available, see [24.5](24-security-and-recovery.md#245-open-or-closed-on-failure).
 
 **Read:** SecDesign ch. 1, 4-7, 9 | SecDesign ch. 12 (legacy code) | ReleaseIt ch. 11
+
+## 13.4 Permissions, traces and the way back
+
+**Gist:** Small permissions, a second person for risky changes, an audit log, and a tested way back protect against mistakes and against attacks.
+
+**See:** [24. Security and recovery](24-security-and-recovery.md), with Kotlin for approvals, audit log and rollback
+
+**Read:** BSRS ch. 5, 9, 14
 
 ---
 

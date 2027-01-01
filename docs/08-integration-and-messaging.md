@@ -25,6 +25,8 @@
 
 **Remember:** Use a business key or message ID, and store it in the same transaction as the effect.
 
+A duplicate check without an outbox can lose events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
+
 **Read:** EIP ch. 10 | DDIA ch. 12-13
 
 ## 8.4 Outbox, saga, process manager
@@ -63,7 +65,11 @@ flowchart TB
 
 **Read:** LDDD ch. 9 | HardParts ch. 11-12
 
-**Kotlin solution:** see [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once)
+**Kotlin solution:** outbox in [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once), saga with restart in [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash)
+
+## 8.5 In depth
+
+Directing a workflow, order per key, content of events, repairing messages and event sourcing: [23. Workflows and events between services](23-workflows-and-events.md)
 
 ---
 

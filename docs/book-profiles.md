@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-Strengths and weaknesses after a complete reading, or after the parts named under Basis. Page numbers are the printed ones. "Tested" means reproduced with a small program of our own (Kotlin 2.2, JVM 21; for KtAdvanced also Kotlin 2.5).
+Strengths and weaknesses after a complete reading, or after the parts named under Basis. Page numbers are the printed ones. "Tested" means reproduced with a small program of our own (Kotlin 2.2, JVM 21; for KtAdvanced, SAPAP and BSRS Kotlin 2.5).
 
 ## EffKotlin - Effective Kotlin (3rd, Dec 2026)
 
@@ -285,6 +285,71 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 | Ch. 15 | States itself that it is not a general guide to concurrency models | [19.2](19-threads-and-coroutines.md#192-choosing), KtCoroutines |
 
 **Read first:** introduction to chapter 16, then Immutable Value, Thread-Safe Interface and Future
+
+## SAPAP - Software Architecture Patterns, Antipatterns, and Pitfalls (2026)
+
+**Basis:** chapters 6, 8, 11, 16, 34 and 35 in full, chapters 5, 14, 31 and 36 for the most part, of the others the problem or the trade-offs. Searched for single terms in the chapters concerned before something was called missing. The diagrams were not seen.
+
+**In short:** A good reference for decisions between services. Every pattern has the same structure with advantages, disadvantages and a way to check it in operation. As instructions for building it has gaps exactly where messages and money get lost.
+
+**Strengths**
+- Same structure everywhere. Two patterns can be compared in minutes.
+- Names the price of each pattern and the influences that change the judgement.
+- Antipatterns and pitfalls are treated as seriously as patterns (ch. 4, 5, 20, 21, 24, 28, 31, 32).
+- "How to govern": how to notice later that a decision is no longer kept. Rare in books on patterns.
+- Chapter 6 lists all places where messages get lost. Chapter 16 is honest about the cost of event sourcing.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Ch. 11, p. 172 | Example 11-3 never fills the list of handled services, so nothing is undone (tested). In Example 11-2 the message is added instead of the service | [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash) |
+| Ch. 11, 27 | Nothing on a crash of the orchestrator, on timeouts or on repeated calls | [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash) |
+| Ch. 11, p. 169, 177 | Restoring the old value loses what others changed in between (calculated) | [23.3](23-workflows-and-events.md#233-undo-the-change-do-not-restore-the-old-value) |
+| Ch. 6, p. 90 | Event is lost in a crash after acknowledging (tested), although the chapter promises the opposite. The outbox appears only in ch. 10 (p. 158) | [23.4](23-workflows-and-events.md#234-publishing-without-losing-events) |
+| Ch. 8, p. 120-121 | A slow reader puts the old value back into the cache (tested). Not mentioned | [23.8](23-workflows-and-events.md#238-cache-aside-and-the-late-write) |
+| Ch. 34, p. 486-489 | Counters changed by two threads without protection (tested). The processing loop also runs at full speed while waiting | [23.5](23-workflows-and-events.md#235-keeping-the-order-per-key) |
+| Ch. 14, p. 201-203 | Card verification code in an event for all receivers | [23.6](23-workflows-and-events.md#236-what-belongs-in-an-event) |
+| Ch. 16, p. 228-229 | Totals in the example do not match its events: 3,600 for the first invoice, shown are 2,000. The second has no items but a total of 1,600 | Calculate it yourself |
+| Ch. 16, p. 236 | Commands repeated after a conflict, without distinguishing decisions made by people | [23.9](23-workflows-and-events.md#239-event-sourcing-questions-before-the-start) |
+| Ch. 35, p. 498-499 | Automatic repair of the content, if necessary by an AI agent, without approval | [23.7](23-workflows-and-events.md#237-repairing-failed-messages) |
+
+- The stars are estimates, as the authors say themselves (p. 508). See [23.10](23-workflows-and-events.md#2310-warning-signs-in-an-architecture) for how to use them.
+- The examples are pseudocode. The authors suggest letting an AI turn it into code (p. 87). The gaps above would then come along.
+
+**Read first:** ch. 9 with 27, 14 with 23, 6, 16, 36
+
+**Skim or skip:** ch. 7 (Backend for Frontend) without user interfaces of your own | ch. 25, 30, 33 unless load is the problem | ch. 37 (definitions) if you know FundArch
+
+## BSRS - Building Secure and Reliable Systems (2020)
+
+**Basis:** chapters 5, 9 and 14 in full, chapter 13 up to p. 282, longer passages from 4, 6, 8, 12 and 15. The chapters on people, crisis and recovery from attacks (2, 16-21) were not read.
+
+**In short:** The best book in this list on permissions, deployment and recovery. It explains reasons and side effects instead of listing measures. Much is built for Google. The ideas are not.
+
+**Strengths**
+- Treats reliability and security together and shows where they contradict each other, for example failing open or closed (p. 158-159) and rollback after a fix (p. 192-200).
+- Chapter 5: least privilege with a worked example that compares four ways to distribute a configuration (p. 74-78).
+- Chapter 9: recovery as part of the design. The minimum security version is a small idea with a large effect.
+- Chapter 14: begins with the threats and assigns measures to them, with their limits (p. 312, 330).
+- Considers people: pressure from superiors, tiring approvals, habits in an emergency.
+- Free online.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Ch. 5, p. 81-82 | Four eyes without implementation. Binding to the content is only hinted at | [24.3](24-security-and-recovery.md#243-four-eyes) |
+| Ch. 5, p. 67 | Emergency access bypasses authorization completely | Relax it, but keep login and log, see [24.4](24-security-and-recovery.md#244-emergency-access) |
+| Ch. 9, p. 196 | Nothing prevents a release whose minimum is higher than its own level | Check when creating it, see [24.8](24-security-and-recovery.md#248-rollback-and-its-limit) |
+| Ch. 15, p. 352 | Logs should be unchangeable, but how changes become visible is not shown. Data protection is explicitly not a focus | [24.6](24-security-and-recovery.md#246-audit-log) |
+| Ch. 14 | State of 2020: before SLSA and Sigstore | Their current documentation, see [24.7](24-security-and-recovery.md#247-does-production-run-what-was-reviewed) |
+| Ch. 12, 13 | Examples in Go, C++ and Java, much about memory errors, which the JVM does not have | SecDesign for the JVM |
+| Everywhere | One repository, one build system, teams of their own for each topic | Take the idea, start with the smallest step |
+
+**Read first:** ch. 5, 9, 14, then 8
+
+**Skim or skip:** ch. 10 (denial of service), 11 (certificate authority) unless you run such a service | ch. 18-19 without a security team
 
 ---
 

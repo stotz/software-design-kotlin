@@ -134,6 +134,8 @@ Entry point: [documentation overview](docs/README.md)
 - [Review exercises](docs/20-review-exercises.md)
 - [Architecture and resource patterns](docs/21-architecture-and-resource-patterns.md)
 - [Kinds of tests and hard-to-test code](docs/22-kinds-of-tests.md)
+- [Workflows and events between services](docs/23-workflows-and-events.md)
+- [Security and recovery](docs/24-security-and-recovery.md)
 
 **Reference**
 

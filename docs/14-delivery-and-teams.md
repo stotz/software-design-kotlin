@@ -8,6 +8,8 @@
 
 **Remember:** Build once, deploy the same artifact everywhere. Separate deployment from release.
 
+**See:** does production run what was reviewed: [24.7](24-security-and-recovery.md#247-does-production-run-what-was-reviewed), rollback after a security fix: [24.8](24-security-and-recovery.md#248-rollback-and-its-limit)
+
 **Read:** CD ch. 1, 5, 10 | ReleaseIt ch. 13
 
 ## 14.2 Measuring delivery

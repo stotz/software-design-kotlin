@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Implemented. Approved on 2026-12-31. AC-26 stays open until `./gradlew build` has run
+- Status: Implemented. Approved on 2026-12-31. AC-26 confirmed on 2026-12-31 by a build on Windows
 - Repositories: `software-design-kotlin`, module `concurrency` (second step after [spec_concurrency](spec_concurrency.md))
 
 ## Goal
