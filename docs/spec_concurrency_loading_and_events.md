@@ -2,14 +2,14 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Draft, waiting for approval
+- Status: Implemented. Approved on 2027-01-02. AC-35 still has to be confirmed by a build
 - Repositories: `software-design-kotlin`, module `concurrency` (third step after [spec_concurrency_parallel_work](spec_concurrency_parallel_work.md))
 
 ## Goal
 
 Four solutions that exist only as text become tested code: retry with a limit ([17.9](17-kotlin-solutions.md#179-retry-with-a-limit)), loading a value only once ([17.6](17-kotlin-solutions.md#176-load-a-value-only-once)), a cache that keeps no old values ([23.8](23-workflows-and-events.md#238-cache-aside-and-the-late-write)) and a callback interface as `Flow` ([17.8](17-kotlin-solutions.md#178-callback-api-as-flow)). The typical mistake stands next to each solution.
 
-A prototype has shown that the criteria below can be met. Exceptions are named in the test plan.
+A prototype has shown before the approval that the core of each solution works.
 
 ## Non-goals
 
@@ -111,11 +111,51 @@ Rejected alternatives:
 
 - Retry, loading once and cache: `runTest` with virtual time, therefore exact times and no waiting
 - AC-5: a fixed random source that returns the limits, in addition to one with a seed
-- AC-26 and AC-29 to AC-33: real threads, upper limit of ten seconds. AC-26 was not part of the prototype. A passing test shows no error, it does not prove correctness
+- AC-26 and AC-29 to AC-33: real threads, upper limit of ten seconds. A passing test shows no error, it does not prove correctness
 - AC-32: 100,000 values, so the callback thread is certainly waiting when the collector stops after three
 - AC-33: only "fewer than 500" is checked. The exact number depends on the buffer of the library
 - Expected values are calculated by hand, for example 200 + 400 + 800 = 1,400 ms
-- After the tests pass, the code is broken on purpose to check that a test fails
+- After the tests pass, the code is broken on purpose to check that a test fails. 23 faults were set, and all are detected. One needed an additional test, see [11.8](11-testing-and-tdd.md#118-mutation-tests)
+
+**Where the criteria are tested**
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `RetryTest`: delay doubles until an attempt succeeds |
+| AC-2 | `RetryTest`: last failure reaches the caller |
+| AC-3 | `RetryTest`: permanent failure is not repeated |
+| AC-4 | `RetryTest`: delay stops growing at the maximum |
+| AC-5 | `RetryTest`: lowest delay is half of the value, delays are spread |
+| AC-6 | `RetryTest`: waiting time of the service is respected |
+| AC-7 | `RetryTest`: gives up when the service asks for too much time, waiting time up to the limit is accepted |
+| AC-8 | `RetryTest`: cancelled during an attempt, and while waiting |
+| AC-9 | `RetryTest`: time limit of an attempt can be repeated, and of the last attempt is a failure |
+| AC-10 | `RetryTest`: every retry is reported |
+| AC-11 | `RetryTest`: contradicting settings are rejected |
+| AC-12 | `RetryTest`: unsafe version ends silently at the first time limit |
+| AC-13 | `SingleFlightTest`: simultaneous requests share one load |
+| AC-14 | `SingleFlightTest`: different keys do not wait for each other |
+| AC-15 | `SingleFlightTest`: value is not kept, failure is not kept |
+| AC-16 | `SingleFlightTest`: cancelled caller does not take the value away from the others |
+| AC-17 | `SingleFlightTest`: ended scope is a failure and leaves no entry |
+| AC-18 | `SingleFlightTest`: request after forget does not join an older load |
+| AC-19 | `SingleFlightTest`: unsafe version loads twice |
+| AC-20 | `LoadingCacheTest`: value is loaded once until it expires |
+| AC-21 | `LoadingCacheTest`: simultaneous requests share one load, also a slow one |
+| AC-22 | `LoadingCacheTest`: late load does not bring back the old value |
+| AC-23 | `LoadingCacheTest`: entry that was not used for the longest time leaves |
+| AC-24 | `LoadingCacheTest`: failure is not stored |
+| AC-25 | `LoadingCacheTest`: ended scope is a failure and leaves no entry |
+| AC-26 | `LoadingCacheTest`: no old value after removing with several threads |
+| AC-27 | `LoadingCacheTest`: unsafe version keeps the old value |
+| AC-28 | `LoadingCacheTest`: size and validity must be positive |
+| AC-29 | `PaymentFeedTest`: slow collector receives everything in order, registration does not block a collector with a single thread |
+| AC-30 | `PaymentFeedTest`: failure arrives after the values before it |
+| AC-31 | `PaymentFeedTest`: feed without messages ends |
+| AC-32 | `PaymentFeedTest`: collector that stops early releases the waiting callback |
+| AC-33 | `PaymentFeedTest`: unsafe version loses messages |
+| AC-34 | Review of the KDoc |
+| AC-35 | Build run |
 
 ## Impact
 

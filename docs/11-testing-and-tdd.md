@@ -170,6 +170,17 @@ Each one was built in, and the tests were run. The right column names one test t
 | `firstSuccess` lets the losers go on | `FirstSuccessTest`: answer does not wait for the slower source |
 | `firstSuccess` drops the other failures | `FirstSuccessTest`: all failures are reported |
 | `firstSuccess` adds an exception to itself | `FirstSuccessTest`: same exception from two sources is thrown as it is |
+| `retrying` without jitter | `RetryTest`: delays are spread |
+| `retrying` ignores the waiting time of the service | `RetryTest`: waiting time of the service is respected |
+| `retrying` passes on the time limit of the last attempt | `RetryTest`: time limit of the last attempt is a failure and not a cancellation |
+| `SingleFlight`: an older load removes the entry of a newer one | `SingleFlightTest`: older load does not remove a newer one |
+| `SingleFlight`: entry stays after loading | `SingleFlightTest`: value is not kept |
+| `LoadingCache`: looking up without the lock | `LoadingCacheTest`: no old value after removing with several threads |
+| `LoadingCache`: entries leave in the order of storing | `LoadingCacheTest`: entry that was not used for the longest time leaves |
+| `LoadingCache`: slow load is not shared after the validity | `LoadingCacheTest`: slow load is shared although it takes longer than a value is valid |
+| `LoadingCache`: failure of an older load removes a newer value | `LoadingCacheTest`: failure of an older load does not remove a newer value |
+| `paymentEvents` without `flowOn` | `PaymentFeedTest`: registration does not block a collector with a single thread. **Not detected at first:** `runBlocking` runs other coroutines while it waits and hid the problem |
+| `paymentEvents` does not remove the listener | `PaymentFeedTest`: slow collector receives everything in order |
 | Pool lends one more | `BoundedPoolTest`: never more resources open than allowed and never two users of one |
 | Pool loses the permit at the limit | `BoundedPoolTest`: permit is not lost when the limit expires at the last moment |
 | Pool returns the permit only sometimes | `BoundedPoolTest`: failure while opening returns the permit |

@@ -26,7 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Profiles of *Software Architecture Patterns, Antipatterns, and Pitfalls* and *Building Secure and Reliable Systems*
 - Secure and reliable APIs for public, partner, app, browser and internal use: repeated requests, versions, long operations, lists, tokens, OAuth 2 as of RFC 9700, signed links, foreign addresses, webhooks and limits
 - Profiles of *API Security in Action*, *API Design Patterns* and *Think Distributed Systems*
-- Specification of the third step of `concurrency`: retry, loading once, cache and callbacks (draft)
+- Third step of `concurrency` with its specification: retry with a limit, loading a value only once, a cache that keeps no old values, and a callback interface as `Flow`
 - Kinds of tests, test doubles, golden master, properties, and how to test a singleton and other patterns
 - Kotlin instead of Lombok
 - Mutation tests with PIT in `domain` (`./gradlew :domain:pitest`), with an explanation of the output, and a list of the faults set by hand in `concurrency`
@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- The cache in 23.8 stores running loads instead of counting removals. A change of one key no longer prevents storing another
 - Examples stay in the payment domain, but rules and trade-offs cover other environments as well
 - The Gradle distribution is checked against its SHA-256 when it is downloaded
 

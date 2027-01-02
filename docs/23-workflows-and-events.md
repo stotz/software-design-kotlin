@@ -297,43 +297,52 @@ Reader:                                                                       pu
 
 From then on the blocked account counts as active until the entry expires (tested).
 
-**Solution:** Remember before loading what the state was. Store only if nothing was removed in the meantime.
+**Solution:** The entry in the cache is the load itself, running or finished. Removing takes it out of the map. A late load then finishes for those who already wait for it, but has no place to store its value.
 
 ```kotlin
-class AsideCache<K : Any, V : Any>(private val maxSize: Int) {
-    init { require(maxSize > 0) { "Size must be positive: $maxSize" } }
+class LoadingCache<K : Any, V : Any>(
+    private val scope: CoroutineScope, // with SupervisorJob
+    private val maxSize: Int,
+    private val validFor: Duration,
+    private val clock: TimeSource = TimeSource.Monotonic,
+    private val load: suspend (K) -> V,
+) {
+    init { require(maxSize > 0 && validFor.isPositive()) { "Wrong limits: $maxSize, $validFor" } }
+
+    private class Entry<V>(val value: Deferred<V>, val started: TimeMark)
 
     private val lock = Any()
-    private var removals = 0L // protected by lock
-    private val entries = object : LinkedHashMap<K, V>(16, 0.75f, true) { // protected by lock
-        override fun removeEldestEntry(eldest: Map.Entry<K, V>): Boolean = size > maxSize
+    private val entries = object : LinkedHashMap<K, Entry<V>>(16, 0.75f, true) { // protected by lock
+        override fun removeEldestEntry(eldest: Map.Entry<K, Entry<V>>): Boolean = size > maxSize
     }
 
-    fun get(key: K, load: (K) -> V): V {
-        val before = synchronized(lock) {
-            entries[key]?.let { return it }
-            removals
+    suspend fun get(key: K): V {
+        val entry = synchronized(lock) {
+            entries[key]?.takeIf { !it.value.isCompleted || it.started.elapsedNow() < validFor }
+                ?: Entry(scope.async(start = CoroutineStart.LAZY) { load(key) }, clock.markNow())
+                    .also { entries[key] = it }
         }
-        val value = load(key) // outside the lock, others continue
-        synchronized(lock) {
-            if (removals == before) entries[key] = value
+        entry.value.invokeOnCompletion { failure -> // a failure is not kept
+            if (failure != null) synchronized(lock) { entries.remove(key, entry) }
         }
-        return value
+        return attempt { entry.value.await() }.getOrThrow() // see 17.7
     }
 
     /** Call after the change has been committed. */
     fun remove(key: K) {
-        synchronized(lock) {
-            removals++
-            entries.remove(key)
-        }
+        synchronized(lock) { entries.remove(key) }
     }
 }
 ```
 
-One counter for all keys is deliberately coarse: a removal of another key only means that one value is not stored this time. A counter per key would have to be kept forever.
+**Code:** [LoadingCache.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/loading/LoadingCache.kt) with the mistake next to it
 
-**What remains:** The reader above still returns "active" once, because it asked before the change. Between commit and removal the old value is visible briefly. If the process crashes exactly there, it stays. With several instances only the local one is cleared. So an expiry time is always needed as well, and for blocks and permissions the question whether caching is allowed at all, see [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor).
+- The same entry also solves the second problem of every cache: many requests for a missing value cause one load.
+- The age counts from the start of loading, since the value may be that old.
+- A running load is shared even if it takes longer than a value is valid. Otherwise a slow source gets more and more requests.
+- For production use Caffeine. The questions in [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor) remain the same.
+
+**What remains:** The reader above still returns "active" once, because it asked before the change. Between commit and removal the old value is visible briefly. If the process crashes exactly there, it stays. With several instances only the local one is cleared. So the expiry time is always needed, and for blocks and permissions the question whether caching is allowed at all, see [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor).
 
 **Two more corrections to the chapter**
 - After a failed write the next read is said to hit the cache (p. 121). That is only true if the value was there before.

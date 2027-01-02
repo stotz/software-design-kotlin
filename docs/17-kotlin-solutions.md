@@ -172,8 +172,10 @@ class SingleFlight<K : Any, V>(
 }
 ```
 
+**Code:** [SingleFlight.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/loading/SingleFlight.kt) with the mistake next to it
+
 **Remember**
-- This only merges simultaneous requests. For storing values, combine it with a cache and fill the cache inside `load`.
+- This only merges simultaneous requests. If values are to be stored as well, use the cache in [23.8](23-workflows-and-events.md#238-cache-aside-and-the-late-write). It contains the merging.
 - A failure is not kept. The next call loads again.
 - **Whoever asks after a change may still join a load that began before it**, and gets the old value (tested). If that matters, for example for a blocked account, call `forget` after the change.
 - **Cancellation of somebody else must become a normal failure.** If the scope has ended, or `load` runs into its own `withTimeout`, `await` throws a `CancellationException`. A caller that passes it on ends without any message, although nobody cancelled it (tested).
@@ -248,6 +250,8 @@ fun events(api: Api): Flow<String> = callbackFlow {
 }.flowOn(Dispatchers.IO) // the collector keeps its own thread
 ```
 
+**Code:** [PaymentFeed.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/events/PaymentFeed.kt) with the mistake next to it. With a slow collector, 65 of 500 values arrived with `trySend`, and nobody was told
+
 **Remember:** `trySendBlocking` blocks the thread of the callback. If that thread must not be blocked, choose deliberately: `conflate()` if only the latest value counts, otherwise a persistent queue.
 
 **Without `flowOn`:** Some interfaces deliver stored values already during `register`. If collector and registration share one thread, `trySendBlocking` waits for a collector that cannot run. With a single thread and 500 values the program stood still (tested). The same happens if the callback itself arrives on the thread of the collector, for example the thread of a user interface. Then collect on another one.
@@ -257,31 +261,46 @@ fun events(api: Api): Flow<String> = callbackFlow {
 **Problem:** Endless or immediate retries keep a struggling service down.
 
 ```kotlin
-suspend fun <T> retryWithBackoff(
-    maxAttempts: Int = 4,
-    initialDelay: Duration = 200.milliseconds,
-    maxDelay: Duration = 5.seconds,
-    isTransient: (Exception) -> Boolean,
-    block: suspend () -> T,
-): T {
-    require(maxAttempts >= 1) { "At least one attempt is needed: $maxAttempts" }
-    require(initialDelay.isPositive() && maxDelay >= initialDelay) { "Wrong delays: $initialDelay, $maxDelay" }
-    var backoff = initialDelay
-    repeat(maxAttempts - 1) {
-        attempt(block) // our own cancellation ends the retries, see 17.7
-            .onSuccess { return it }
-            .onFailure { if (it !is Exception || !isTransient(it)) throw it }
-        delay(backoff * Random.nextDouble(0.5, 1.0)) // jitter
-        backoff = minOf(backoff * 2, maxDelay)
+sealed interface Verdict {
+    data object GiveUp : Verdict
+    data class Again(val notBefore: Duration = Duration.ZERO) : Verdict // time requested by the service
+}
+
+class RetryPolicy(
+    val maxAttempts: Int = 4,
+    val initialDelay: Duration = 200.milliseconds,
+    val maxDelay: Duration = 5.seconds,
+    val longestWait: Duration = 60.seconds,
+) {
+    init {
+        require(maxAttempts >= 1) { "At least one attempt is needed: $maxAttempts" }
+        require(initialDelay.isPositive() && maxDelay >= initialDelay) { "Wrong delays: $initialDelay, $maxDelay" }
+        require(longestWait.isPositive()) { "Longest wait must be positive: $longestWait" }
+    }
+}
+
+suspend fun <T> retrying(policy: RetryPolicy, judge: (Exception) -> Verdict, block: suspend () -> T): T {
+    var backoff = policy.initialDelay
+    repeat(policy.maxAttempts - 1) {
+        val result = attempt(block) // our own cancellation ends the retries, see 17.7
+        val failure = result.exceptionOrNull() as? Exception ?: return result.getOrThrow()
+        val verdict = judge(failure)
+        if (verdict !is Verdict.Again || verdict.notBefore > policy.longestWait) throw failure
+        delay(verdict.notBefore + backoff * Random.nextDouble(0.5, 1.0)) // jitter
+        backoff = minOf(backoff * 2, policy.maxDelay)
     }
     return attempt(block).getOrThrow() // last attempt, its exception reaches the caller
 }
 ```
 
+**Code:** [Retry.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/retry/Retry.kt), with a report of every retry and the mistake next to it
+
 **Remember**
 - Retry only operations that are idempotent (see [8.3](08-integration-and-messaging.md#83-idempotency)). After a timeout it is unknown whether a payment was executed.
-- `isTransient` should accept connection errors and HTTP 503, never validation errors.
-- A `withTimeout` inside `block` reaches `isTransient` as `WorkCancelled` from [17.7](#177-catching-errors-in-suspending-code), so it can be retried. Passing on every `CancellationException` would end the retries at the first timeout. And if the last attempt ran into its limit, a surrounding `launch` would end without any message (both tested).
+- `judge` returns `Again` for connection errors and HTTP 503, and `GiveUp` for validation errors. For the three kinds of failure see [25.15](25-secure-and-reliable-apis.md#2515-limits).
+- If the service names a waiting time, never try earlier. If it is too long for the caller, give up at once.
+- Retry inside a load that is shared ([17.6](#176-load-a-value-only-once)), not around it at every caller. Otherwise all callers retry on their own.
+- A `withTimeout` inside `block` reaches `judge` as `WorkCancelled` from [17.7](#177-catching-errors-in-suspending-code), so it can be retried. Passing on every `CancellationException` would end the retries at the first timeout. And if the last attempt ran into its limit, a surrounding `launch` would end without any message (both tested).
 - Retry at one level only. Nested retries multiply.
 
 ## 17.10 Bounded processing

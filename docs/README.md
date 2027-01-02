@@ -52,7 +52,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 - [Pilot with GoF patterns and dependency injection](spec_patterns_pilot.md)
 - [Module concurrency](spec_concurrency.md)
 - [Module concurrency, parallel work and bounded pool](spec_concurrency_parallel_work.md)
-- [Module concurrency, retry, loading once, cache and callbacks](spec_concurrency_loading_and_events.md) (draft)
+- [Module concurrency, retry, loading once, cache and callbacks](spec_concurrency_loading_and_events.md)
 
 ## Template for new entries
 

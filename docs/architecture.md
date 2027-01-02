@@ -15,7 +15,7 @@ The project is a collection of examples, not an application. It has no network, 
 | `domain` | Value objects shared by the examples | Only the standard library |
 | `patterns-gof` | GoF patterns, one package per pattern | `domain`, `kotlinx-coroutines-core` |
 | `di` | Payment service, its ports and adapters, composition root | `domain` |
-| `concurrency` | Protected state, locks, limits, deadlocks, parallel work and a bounded pool, one package per topic | `domain`, `kotlinx-coroutines-core` |
+| `concurrency` | Protected state, locks, limits, deadlocks, parallel work, a bounded pool, retry, cache and callbacks, one package per topic | `domain`, `kotlinx-coroutines-core` |
 
 In `patterns-gof`, each pattern package has one subpackage per solution: `classic`, `kotlin`, `coroutines`. Types used by several solutions are in the pattern package itself.
 
@@ -62,6 +62,8 @@ The service knows only the interface. Only the composition root knows the implem
 | 2026-12-31 | Contract tests as abstract classes | Solutions with the same behavior must pass the same test |
 | 2026-12-31 | PIT only in `domain`, on request and without a threshold | Few and useful mutations there. For coroutines it mostly changes generated code |
 | 2026-12-31 | `BoundedPool` is an example, not a library | It shows the rules for sizing and reviewing. In production HikariCP is used |
+| 2027-01-02 | A time limit inside parallel work is a failure (`WorkCancelled`), not a cancellation | Otherwise a worker ends without a message and its result is missing |
+| 2027-01-02 | `LoadingCache` is an example, not a library | It shows late writes, loading once and expiry. In production Caffeine is used |
 | 2026-12-31 | Mistakes are part of the production code in `concurrency` | Readers find them next to the solution, and tests show their effect |
 
 ---

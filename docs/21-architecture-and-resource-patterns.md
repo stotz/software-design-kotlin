@@ -436,6 +436,8 @@ class LruCache<K : Any, V : Any>(private val maxSize: Int) {
 }
 ```
 
+With expiry, loading once and protection against late writes: [LoadingCache.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/loading/LoadingCache.kt), explained in [23.8](23-workflows-and-events.md#238-cache-aside-and-the-late-write).
+
 **Five questions for every cache**
 
 | Question | If nobody answers it |

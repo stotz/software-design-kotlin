@@ -77,7 +77,7 @@ software-design-kotlin/
   domain/                  # Value objects shared by the examples
   patterns-gof/            # Classic patterns and their Kotlin form
   di/                      # Dependency injection without a container
-  concurrency/             # Locks, limits and deadlocks
+  concurrency/             # Locks, limits, deadlocks, parallel work, retry and cache
 ```
 
 ## ➕ Adding Subprojects
@@ -150,7 +150,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Specification: pilot](docs/spec_patterns_pilot.md)
 - [Specification: module concurrency](docs/spec_concurrency.md)
 - [Specification: parallel work and bounded pool](docs/spec_concurrency_parallel_work.md)
-- [Specification: retry, loading once, cache and callbacks](docs/spec_concurrency_loading_and_events.md) (draft)
+- [Specification: retry, loading once, cache and callbacks](docs/spec_concurrency_loading_and_events.md)
 - [Changelog](CHANGELOG.md)
 
 ---

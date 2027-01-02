@@ -62,7 +62,7 @@ dependencies {
 | `foundations` | Clean code, SOLID | [1](01-foundations.md), [4.1](04-solid-ioc-di.md#41-solid), [15](15-readable-code.md) | 2 |
 | `patterns-posa` | Layers, pipes and filters, broker, reactor | [6](06-patterns.md) | 3 |
 | `concurrency` | Solutions from section [17](17-kotlin-solutions.md), locks and deadlocks | [10](10-concurrency.md), [17](17-kotlin-solutions.md), [19](19-threads-and-coroutines.md) | 3 |
-| `integration` | Outbox, idempotency, retry | [8](08-integration-and-messaging.md), [17](17-kotlin-solutions.md) | 4 |
+| `integration` | Outbox, idempotency | [8](08-integration-and-messaging.md), [17](17-kotlin-solutions.md) | 4 |
 | `architecture-tests` | Layer rules | [3.5](03-boundaries-and-coupling.md#35-keeping-boundaries-intact), [17.18](17-kotlin-solutions.md#1718-enforcing-the-rules-in-the-build) | 4 |
 
 ```mermaid
@@ -97,8 +97,11 @@ Create a module only when its first example is written.
 | `concurrency` | Two services that block each other | Mistake, threads |
 | `concurrency` | Page with required and optional part, parallel processing, first answer wins | Mistake, coroutines |
 | `concurrency` | Bounded pool | Coroutines |
+| `concurrency` | Retry with a limit | Mistake, coroutines |
+| `concurrency` | Loading once, cache with expiry | Mistake, coroutines |
+| `concurrency` | Payment messages: callback as `Flow` | Mistake, threads and coroutines |
 
-Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md), [parallel work and bounded pool](spec_concurrency_parallel_work.md).
+Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md), [parallel work and bounded pool](spec_concurrency_parallel_work.md), [retry, loading once, cache and callbacks](spec_concurrency_loading_and_events.md).
 
 ## 18.3 Rules for examples
 

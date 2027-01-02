@@ -37,6 +37,8 @@
 | How do I take the fastest answer? | see [17.24](17-kotlin-solutions.md#1724-first-answer-wins) |
 | Which flow loses no events? | see [17.25](17-kotlin-solutions.md#1725-events-that-must-arrive) |
 | How large should my connection pool be? | see [21.8](21-architecture-and-resource-patterns.md#218-pool) |
+| When and how do I retry? | see [17.9](17-kotlin-solutions.md#179-retry-with-a-limit) |
+| Why does the cache return an old value? | see [23.8](23-workflows-and-events.md#238-cache-aside-and-the-late-write) |
 | May I cache this? | see [21.9](21-architecture-and-resource-patterns.md#219-cache-and-evictor) |
 | What do I do with bad lines in a file? | see [21.3](21-architecture-and-resource-patterns.md#213-pipeline-with-bad-records) |
 | Do I need two-phase commit? | see [21.11](21-architecture-and-resource-patterns.md#2111-several-participants-one-result) |
