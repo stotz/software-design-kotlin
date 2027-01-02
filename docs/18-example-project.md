@@ -102,7 +102,8 @@ Structure and decisions: [architecture](architecture.md). Requirements: [pilot](
 
 ## 18.3 Rules for examples
 
-- One small, invented payment domain for all modules. Synthetic data only.
+- One small, invented payment domain for all modules, so that the examples fit together. Synthetic data only.
+- Rules, tables and trade-offs are not limited to banking. They say where another environment needs a different answer, for example a public API, a mobile app or an internal service. Where a document, a link or an event explains something better than a payment, use that.
 - Parts per pattern: problem, classic solution, Kotlin solution, and a coroutine solution only where it is better.
 - Each pattern names advantages, disadvantages, the better alternative if there is one, and when the classic form is still the right choice.
 - Each pattern states how it behaves with several threads, see [6.9](06-patterns.md#69-gof-patterns-and-concurrency).

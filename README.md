@@ -136,6 +136,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Kinds of tests and hard-to-test code](docs/22-kinds-of-tests.md)
 - [Workflows and events between services](docs/23-workflows-and-events.md)
 - [Security and recovery](docs/24-security-and-recovery.md)
+- [Secure and reliable APIs](docs/25-secure-and-reliable-apis.md)
 
 **Reference**
 

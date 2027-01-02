@@ -25,6 +25,8 @@
 
 **Remember:** Use a business key or message ID, and store it in the same transaction as the effect.
 
+Idempotent does not mean harmless: a repeated `PUT` can bring back something that was deleted in the meantime, see [25.3](25-secure-and-reliable-apis.md#253-changes-that-overwrite-others). For requests with an ID and a comparison of the content see [25.2](25-secure-and-reliable-apis.md#252-the-same-request-twice).
+
 A duplicate check without an outbox can lose events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
 
 **Read:** EIP ch. 10 | DDIA ch. 12-13

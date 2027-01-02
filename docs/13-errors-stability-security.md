@@ -49,6 +49,14 @@
 
 **Read:** BSRS ch. 5, 9, 14
 
+## 13.5 Security of APIs
+
+**Gist:** An API is called by programs you do not control. It has to recognize the caller, check the permission for exactly this object, and survive repeated, forged and expensive requests.
+
+**See:** [25. Secure and reliable APIs](25-secure-and-reliable-apis.md), with Kotlin for request IDs, versions, tokens, links, webhooks and foreign addresses
+
+**Read:** ApiSec ch. 3, 5-9
+
 ---
 
 [Project](../README.md) | [Overview](README.md)

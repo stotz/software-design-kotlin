@@ -15,6 +15,9 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 |---|---|---|---|
 | Accelerate | Accelerate - Forsgren, Humble, Kim | 2018 | ✅ |
 | API | Patterns for API Design - Zimmermann et al. | 2022 | ✅ |
+| ApiPatterns | API Design Patterns - Geewax | 2021. Parts read, see [profile](book-profiles.md#apipatterns---api-design-patterns-2021) | 📖 |
+| ApiSec | API Security in Action - Madden | 2020. Parts read, see [profile](book-profiles.md#apisec---api-security-in-action-2020) | 📖 |
+| ApiStyles | Learning API Styles - Dynowski, Dulak | 2025. Only ch. 9 (webhooks) in excerpts. Otherwise a broad overview with examples in Python | 📖 |
 | APoSD | A Philosophy of Software Design - Ousterhout | 2nd, 2021 | ✅ |
 | Brain | The Programmer's Brain - Hermans | 2021 | ✅ |
 | BSRS | Building Secure and Reliable Systems - Adkins et al. | 2020. Parts read, see [profile](book-profiles.md#bsrs---building-secure-and-reliable-systems-2020). [Free online](https://google.github.io/building-secure-and-reliable-systems/raw/toc.html) | 📖 |
@@ -42,6 +45,7 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 | KtPatterns | Kotlin Design Patterns and Best Practices - Soshin | 3rd, 2024. Pages of the PDF edition | 📚 |
 | LDDD | Learning Domain-Driven Design - Khononov | 2021 | ✅ |
 | Legacy | Working Effectively with Legacy Code - Feathers | 2004 | ✅ |
+| MApiArch | Mastering API Architecture - Gough, Bryant, Auburn | 2022. Only ch. 2 (contract tests) in excerpts. Otherwise gateways, service mesh and Kubernetes | 📖 |
 | MMM | The Mythical Man-Month - Brooks | Anniversary, 1995 | ✅ |
 | ModernCpp | Modern C++ Design - Alexandrescu | 2001 | ✅ |
 | POSA1 | A System of Patterns - Buschmann et al. | 1996 | 📖 |
@@ -57,6 +61,7 @@ Chapter numbers refer to the edition listed here. Other editions and translation
 | SemWeb | Semantic Web for the Working Ontologist - Allemang, Hendler, Gandon | 3rd, 2020 | ✅ |
 | SICP | Structure and Interpretation of Computer Programs - Abelson, Sussman | 2nd, 1996 | ✅ |
 | TDD | Test Driven Development: By Example - Beck | 2002 | ✅ |
+| TDS | Think Distributed Systems - Tornow | 2025. Parts read, see [profile](book-profiles.md#tds---think-distributed-systems-2025) | 📖 |
 | TeamTop | Team Topologies - Skelton, Pais | 2nd, 2025 | ✅ |
 | UnitTest | Unit Testing Principles, Practices, and Patterns - Khorikov | 2020 | ✅ |
 

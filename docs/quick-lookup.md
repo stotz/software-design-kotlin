@@ -16,7 +16,7 @@
 | Which patterns are hard to test? | see [22.7](22-kinds-of-tests.md#227-patterns-and-their-testability) |
 | What should I mock? | see [22.2](22-kinds-of-tests.md#222-test-doubles), UnitTest ch. 5, 9 |
 | How do I change code without tests? | see [22.3](22-kinds-of-tests.md#223-golden-master) and [22.6](22-kinds-of-tests.md#226-what-makes-code-hard-to-test), Legacy ch. 4, 13 |
-| How do I change an API safely? | API ch. 8 |
+| How do I change an API safely? | see [25.7](25-secure-and-reliable-apis.md#257-changing-an-api), API ch. 8 |
 | How do I handle duplicate messages? | EIP ch. 10 |
 | How do I survive a failing dependency? | ReleaseIt ch. 5 |
 | Why is my coroutine not cancelled? | 10.4, KtCoroutines "Cancellation" p. 140 |
@@ -50,6 +50,15 @@
 | What belongs in an audit log? | see [24.6](24-security-and-recovery.md#246-audit-log) |
 | How do I protect the build? | see [24.7](24-security-and-recovery.md#247-does-production-run-what-was-reviewed) |
 | May I roll back after a security fix? | see [24.8](24-security-and-recovery.md#248-rollback-and-its-limit) |
+| A request arrived twice. What now? | see [25.2](25-secure-and-reliable-apis.md#252-the-same-request-twice) |
+| How do I stop two people overwriting each other? | see [25.3](25-secure-and-reliable-apis.md#253-changes-that-overwrite-others) |
+| The operation takes minutes. What do I answer? | see [25.4](25-secure-and-reliable-apis.md#254-operations-that-take-long) |
+| How do I page through a long list? | see [25.5](25-secure-and-reliable-apis.md#255-long-lists) |
+| Cookie, token, JWT or certificate? | see [25.8](25-secure-and-reliable-apis.md#258-tokens) |
+| Does CORS protect my API? | see [25.10](25-secure-and-reliable-apis.md#2510-browsers) |
+| In whose name does a service call another one? | see [25.11](25-secure-and-reliable-apis.md#2511-calls-on-behalf-of-a-user) |
+| May my service load an address it was given? | see [25.13](25-secure-and-reliable-apis.md#2513-fetching-foreign-addresses) |
+| How do I check a webhook? | see [25.14](25-secure-and-reliable-apis.md#2514-webhooks-and-signed-requests) |
 | How do I practise reviewing? | see [20](20-review-exercises.md) |
 | Can my services block each other? | see [19.7](19-threads-and-coroutines.md#197-distributed-deadlocks) |
 

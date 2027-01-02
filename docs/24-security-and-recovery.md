@@ -97,6 +97,7 @@ class ApprovalRule(private val needed: Int) {
 
 **Remember**
 - Execute only once: store the ID of the change in the same transaction as the effect, as with messages, see [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once).
+- The same idea works with one person and two steps: an application prepares, the user confirms exactly this content, see [25.12](25-secure-and-reliable-apis.md#2512-access-to-exactly-one-thing).
 - The approval itself must come from a login of the approver. A list that the requester can write to proves nothing.
 - Code review is the same principle for code. It only counts if nobody can push past it, administrators included.
 - If approvals are always given within seconds, they are not read. Measure it, and ask for fewer but better ones.
@@ -208,6 +209,7 @@ object AuditChain {
 **What it does not do:** Whoever may write to the whole log can calculate all seals again. The protection lies in the last seal being kept elsewhere, for example sent every few minutes to a system with other administrators. The chain shows changes, it does not prevent them. Sending the entries themselves to a separate system is the more important step (BSRS p. 352).
 
 **Remember**
+- Attempts that were rejected belong in it as well. They show an attack. Write the entry before the permission is checked and add the result afterwards (ApiSec p. 82-83).
 - The case number should be checkable. A free text field is filled with "necessary" within a week. BSRS checks whether the data that were opened belong to the customer of the case (p. 70).
 - A wrong entry is corrected by a second entry that refers to it. Entries are never changed.
 - Compromises are often discovered only after months. A retention time of 30 days is then too short. How long is allowed is a question for data protection.

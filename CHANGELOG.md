@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Workflows and events between services: saga that survives a crash, publishing without losing events, order per key, content of events, and a cache that keeps no old values
 - Security and recovery: small permissions, four eyes, emergency access, audit log, supply chain and the limit of a rollback
 - Profiles of *Software Architecture Patterns, Antipatterns, and Pitfalls* and *Building Secure and Reliable Systems*
+- Secure and reliable APIs for public, partner, app, browser and internal use: repeated requests, versions, long operations, lists, tokens, OAuth 2 as of RFC 9700, signed links, foreign addresses, webhooks and limits
+- Profiles of *API Security in Action*, *API Design Patterns* and *Think Distributed Systems*
 - Kinds of tests, test doubles, golden master, properties, and how to test a singleton and other patterns
 - Kotlin instead of Lombok
 - Mutation tests with PIT in `domain` (`./gradlew :domain:pitest`), with an explanation of the output, and a list of the faults set by hand in `concurrency`
@@ -37,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Changed
 
+- Examples stay in the payment domain, but rules and trade-offs cover other environments as well
 - The Gradle distribution is checked against its SHA-256 when it is downloaded
 
 ### Fixed

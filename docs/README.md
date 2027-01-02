@@ -38,6 +38,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 22. [Kinds of tests and hard-to-test code](22-kinds-of-tests.md)
 23. [Workflows and events between services](23-workflows-and-events.md)
 24. [Security and recovery](24-security-and-recovery.md)
+25. [Secure and reliable APIs](25-secure-and-reliable-apis.md)
 
 ## Reference
 

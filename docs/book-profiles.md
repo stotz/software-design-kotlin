@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-Strengths and weaknesses after a complete reading, or after the parts named under Basis. Page numbers are the printed ones. "Tested" means reproduced with a small program of our own (Kotlin 2.2, JVM 21; for KtAdvanced, SAPAP and BSRS Kotlin 2.5).
+Strengths and weaknesses after a complete reading, or after the parts named under Basis. Page numbers are the printed ones. "Tested" means reproduced with a small program of our own (Kotlin 2.2, JVM 21; for KtAdvanced, SAPAP, BSRS and ApiSec Kotlin 2.5, for ApiPatterns and TDS JavaScript).
 
 ## EffKotlin - Effective Kotlin (3rd, Dec 2026)
 
@@ -350,6 +350,85 @@ Strengths and weaknesses after a complete reading, or after the parts named unde
 **Read first:** ch. 5, 9, 14, then 8
 
 **Skim or skip:** ch. 10 (denial of service), 11 (certificate authority) unless you run such a service | ch. 18-19 without a security team
+
+## ApiSec - API Security in Action (2020)
+
+**Basis:** longer passages from chapters 3 to 11 and 13. Not read: the chapters on the Internet of Things (12 and most of 13) and the build-up of the sample application in between.
+
+**In short:** The most useful of the API books here. It develops one application step by step, attacks it and repairs it. The reasons stay valid, the state of the standards is that of 2020.
+
+**Strengths**
+- Shows the attack first and then the protection, for example with JWT algorithms (p. 188-189) and foreign addresses (p. 361-368).
+- Compares ways to pass on the user between services, with their weak points (p. 428-435).
+- Separates scope from permission clearly (p. 223-224).
+- Ch. 9 on access to single things is rare in other books.
+- Java, so easy to transfer to Kotlin.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Ch. 10, p. 364 | Check for private IPv6 addresses recognizes only those starting with `fd00` (tested) | [25.13](25-secure-and-reliable-apis.md#2513-fetching-foreign-addresses) |
+| Ch. 13, p. 507-509 | Header is called `If-Matches`. Correct is `If-Match` | [25.3](25-secure-and-reliable-apis.md#253-changes-that-overwrite-others) |
+| Ch. 7 | OAuth as of 2020, before RFC 9700 | [25.9](25-secure-and-reliable-apis.md#259-oauth-2) |
+| Ch. 8, p. 282-285 | The example permits whatever no rule forbids. Reasoned, because roles are checked before, but dangerous as soon as the rules stand alone | Deny if no rule applies |
+| Ch. 11, p. 410 | DPoP still a proposal. It is RFC 9449 by now | [25.9](25-secure-and-reliable-apis.md#259-oauth-2) |
+
+**Read first:** ch. 3, 5, 6, 7, then 9 and 10 without the Kubernetes setup
+
+**Skim or skip:** ch. 12-13 without devices of your own | the installation instructions
+
+## ApiPatterns - API Design Patterns (2021)
+
+**Basis:** chapters 10, 26, 28, 29 and 30 in full, longer passages from 5, 18, 21, 24 and 27.
+
+**In short:** Good questions, clear trade-offs, weak code. Shaped by the style of the Google APIs. Take the patterns and write the code yourself.
+
+**Strengths**
+- Each pattern begins with the motivation and ends with what it costs.
+- Ch. 24 does not claim that there is one right answer on compatibility, and explains on whom it depends.
+- Ch. 10 on long operations covers waiting, asking, cancelling and expiry completely.
+- Ch. 27: a request that is only checked and not executed. Useful for forms and for infrastructure changes.
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Ch. 26, p. 379 | Two attempts at the same time are both executed (tested) | [25.2](25-secure-and-reliable-apis.md#252-the-same-request-twice) |
+| Ch. 26, p. 378-380 | ID without the client, fingerprint from the object instead of the bytes, kept for five minutes | [25.2](25-secure-and-reliable-apis.md#252-the-same-request-twice) |
+| Ch. 29, p. 410-414 | An asynchronous call is never repeated, a synchronous one gives five calls with a limit of three repetitions (tested) | [17.9](17-kotlin-solutions.md#179-retry-with-a-limit) |
+| Ch. 29, p. 413 | `Retry-After` with a date becomes "not a number" (tested), although the text mentions this format | [25.15](25-secure-and-reliable-apis.md#2515-limits) |
+| Ch. 30, p. 427-428 | Reading damages the signature, and the sender decides what has to be signed (tested) | [25.14](25-secure-and-reliable-apis.md#2514-webhooks-and-signed-requests) |
+| Ch. 28, p. 393 | The alphabet for IDs contains T twice and 7 not at all | Use UUIDs |
+| Ch. 10 | Nothing on who may see which operation | [25.4](25-secure-and-reliable-apis.md#254-operations-that-take-long) |
+| Ch. 18, p. 256-257 | Batches are always all or nothing. Unsuitable for 10,000 independent records | [21.3](21-architecture-and-resource-patterns.md#213-pipeline-with-bad-records) |
+
+**Read first:** ch. 10, 21, 24, 26
+
+**Skim or skip:** ch. 30, use RFC 9421 instead | the code in ch. 26 and 29
+
+## TDS - Think Distributed Systems (2025)
+
+**Basis:** chapters 4, 5 and 12 in full, 11 nearly, 3 and 6 in parts. The chapters on replication and consensus were not read.
+
+**In short:** Short and precise about concepts. Gives words for discussions that otherwise go in circles. Few instructions for the daily work.
+
+**Strengths**
+- Divides failures into transient, intermittent and permanent (p. 48-50). This decides whether repeating makes sense.
+- Explains why the sender cannot know after a timeout what happened (p. 59), and why detecting duplicates and the effect belong in one transaction (p. 61-64).
+- Shows in a few pages why two-phase commit can block (p. 86-88).
+
+**Weaknesses**
+
+| Where | Problem | Better |
+|---|---|---|
+| Ch. 11, p. 154 | The example repeats the first step forever because a result is not assigned (tested) | [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash) |
+| Ch. 11 | Presents durable execution, for which the author sells a product. Hardly any disadvantages | Ask about versions of running workflows, and about code that must behave the same at every run |
+| Everywhere | Models instead of technology. Nothing on operation | DDIA, ReleaseIt |
+
+**Read first:** ch. 3, 4, 5
+
+**Skim or skip:** ch. 11, if you do not plan to use such a product
 
 ---
 
