@@ -111,6 +111,8 @@ ON CONFLICT DO NOTHING
 - An `Idempotency-Key` header is being standardized, but is still a draft ([IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/), version 09 of November 2026).
 - Reading needs none of this.
 
+**Code:** [OnceOnly.kt](../integration/src/main/kotlin/ch/typedef/design/integration/request/OnceOnly.kt) with a real table. In addition it reports `StillRunning` if an earlier attempt takes longer than the lock timeout
+
 **Read:** ApiPatterns ch. 26 | TDS ch. 4 | [8.3](08-integration-and-messaging.md#83-idempotency) for messages
 
 ## 25.3 Changes that overwrite others

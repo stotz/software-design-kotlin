@@ -407,6 +407,8 @@ If no row was inserted, the message is a duplicate and is skipped. The syntax is
 
 Steps 1 and 3 belong together in a service that receives and sends. A duplicate check without the outbox loses events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
 
+**Code:** module `integration`, with a real database in the tests: [BookingService.kt](../integration/src/main/kotlin/ch/typedef/design/integration/booking/BookingService.kt) for step 1, [OutboxPublisher.kt](../integration/src/main/kotlin/ch/typedef/design/integration/outbox/OutboxPublisher.kt) for step 2, [Inbox.kt](../integration/src/main/kotlin/ch/typedef/design/integration/inbox/Inbox.kt) for step 3
+
 **Read:** [8.3](08-integration-and-messaging.md#83-idempotency) and [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager) for the background
 
 ## 17.13 Partial updates

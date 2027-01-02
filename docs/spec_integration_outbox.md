@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Draft, waiting for approval
+- Status: Implemented. Approved on 2027-01-02. AC-33 still has to be confirmed by a build
 - Repositories: `software-design-kotlin`, new module `integration` (first step)
 
 ## Goal
@@ -11,7 +11,7 @@ Two rules exist only as text so far: publish events without losing them ([17.12]
 
 The example: a payment is booked, an event goes out, and a second service keeps a statement. The rules apply to any service that changes data and informs others, for example orders, user accounts or documents.
 
-A prototype with H2 2.6.260 has confirmed the core of each solution. What it did not cover is named in the test plan.
+A prototype with H2 2.6.260 has confirmed the core of each solution before the approval.
 
 ## Non-goals
 
@@ -104,11 +104,11 @@ flowchart TB
 ```
 
 ```text
-ch.typedef.design.integration.jdbc       Transactions
+ch.typedef.design.integration.jdbc       Transactions, Sql (internal)
 ch.typedef.design.integration.outbox     Outbox, OutboxPublisher, Broker, OutboxMessage
 ch.typedef.design.integration.inbox      Inbox
 ch.typedef.design.integration.request    OnceOnly, RequestKey, Outcome
-ch.typedef.design.integration.booking    BookingService, StatementReceiver
+ch.typedef.design.integration.booking    BookingService, PaymentBooked, StatementReceiver
 ```
 
 | File | Mistake next to it |
@@ -155,8 +155,45 @@ H2 runs in memory with `MODE=PostgreSQL`, one database per test, and a lock time
 - AC-10: 8 threads with 50 bookings each on two accounts, so 400 events. The event contains the new balance, so a wrong order is visible
 - AC-11: the connection of the first publisher is closed without a commit
 - AC-28: lock timeout of 200 ms, the first attempt waits for a signal of the test
-- Not covered by the prototype: AC-2, AC-15, AC-16, AC-28 and AC-30
-- After the tests pass, the code is broken on purpose, among others: entry written before the account row, no lock for the publisher, key missing in the condition for waiting events, effect outside the transaction
+- After the tests pass, the code is broken on purpose, among others: entry written before the account row, no lock for the publisher, key missing in the condition for waiting events, effect outside the transaction. Result in [11.8](11-testing-and-tdd.md#118-mutation-tests)
+
+**Where the criteria are tested**
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `TransactionsTest`: successful work, exception and error, failed commit |
+| AC-2 | `TransactionsTest`: failure while rolling back does not replace the first one |
+| AC-3 | `TransactionsTest`: connection is closed, isolation level does not depend on the default |
+| AC-4 | `BookingServiceTest`: stored together, failure after the booking, event that cannot be stored |
+| AC-5 | `BookingServiceTest`: whole balance can be used but not more |
+| AC-6 | `BookingServiceTest`: unsafe version loses the event in a crash |
+| AC-7 | `OutboxPublisherTest`: messages are sent once and completely |
+| AC-8 | `OutboxPublisherTest`: crash before sending delays the message |
+| AC-9 | `OutboxPublisherTest`: crash after sending repeats the message with the same id |
+| AC-10 | `OutboxPublisherTest`: simultaneous bookings and publishers keep the order of each account |
+| AC-11 | `OutboxPublisherTest`: second publisher does not wait, lost connection frees its place |
+| AC-12 | `OutboxPublisherTest`: unavailable broker ends the run and loses nothing |
+| AC-13 | `OutboxPublisherTest`: rejected message stops its own key only |
+| AC-14 | `OutboxPublisherTest`: released message and the waiting ones keep their order |
+| AC-15 | `OutboxPublisherTest`: status shows the age of the oldest unsent message, rejected message |
+| AC-16 | `OutboxPublisherTest`: only messages sent before the limit are deleted |
+| AC-17 | `OutboxPublisherTest`: reader that remembers the last number loses a late message |
+| AC-18 | `InboxTest`: second delivery has no effect |
+| AC-19 | `InboxTest`: simultaneous deliveries take effect once |
+| AC-20 | `InboxTest`: failed effect counts as not received |
+| AC-21 | `InboxTest`: two receivers with a common table both process the message |
+| AC-22 | `InboxTest`: unsafe version takes effect twice |
+| AC-23 | `OnceOnlyTest`: repeated request receives the stored answer |
+| AC-24 | `OnceOnlyTest`: same id with different content is not executed |
+| AC-25 | `OnceOnlyTest`: two clients can use the same id |
+| AC-26 | `OnceOnlyTest`: simultaneous attempts run once and receive the same answer |
+| AC-27 | `OnceOnlyTest`: failed action leaves the id free |
+| AC-28 | `OnceOnlyTest`: attempt that waits too long learns that the first is still running |
+| AC-29 | `OnceOnlyTest`: length of client and id is limited |
+| AC-30 | `EndToEndTest` |
+| AC-31 | Review of KDoc and SQL |
+| AC-32 | `integration/build.gradle.kts` |
+| AC-33 | Build run |
 
 ## Impact
 

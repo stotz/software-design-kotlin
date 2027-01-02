@@ -29,6 +29,8 @@ Idempotent does not mean harmless: a repeated `PUT` can bring back something tha
 
 A duplicate check without an outbox can lose events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
 
+**Code:** [Inbox.kt](../integration/src/main/kotlin/ch/typedef/design/integration/inbox/Inbox.kt) for messages, with the mistake next to it | [OnceOnly.kt](../integration/src/main/kotlin/ch/typedef/design/integration/request/OnceOnly.kt) for requests
+
 **Read:** EIP ch. 10 | DDIA ch. 12-13
 
 ## 8.4 Outbox, saga, process manager
@@ -67,7 +69,7 @@ flowchart TB
 
 **Read:** LDDD ch. 9 | HardParts ch. 11-12
 
-**Kotlin solution:** outbox in [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once), saga with restart in [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash)
+**Kotlin solution:** outbox in [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once), code in [OutboxPublisher.kt](../integration/src/main/kotlin/ch/typedef/design/integration/outbox/OutboxPublisher.kt), saga with restart in [23.2](23-workflows-and-events.md#232-a-saga-that-survives-a-crash)
 
 ## 8.5 In depth
 

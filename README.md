@@ -78,6 +78,7 @@ software-design-kotlin/
   patterns-gof/            # Classic patterns and their Kotlin form
   di/                      # Dependency injection without a container
   concurrency/             # Locks, limits, deadlocks, parallel work, retry and cache
+  integration/             # Outbox, duplicate messages and repeated requests
 ```
 
 ## ➕ Adding Subprojects
@@ -151,7 +152,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Specification: module concurrency](docs/spec_concurrency.md)
 - [Specification: parallel work and bounded pool](docs/spec_concurrency_parallel_work.md)
 - [Specification: retry, loading once, cache and callbacks](docs/spec_concurrency_loading_and_events.md)
-- [Specification: outbox, duplicate messages and repeated requests](docs/spec_integration_outbox.md) (draft)
+- [Specification: outbox, duplicate messages and repeated requests](docs/spec_integration_outbox.md)
 - [Changelog](CHANGELOG.md)
 
 ---

@@ -31,6 +31,9 @@ junit = "6.1.3"
 assertj = "3.27.7"
 # https://mvnrepository.com/artifact/org.jetbrains.kotlinx/kotlinx-coroutines-core @*
 coroutines = "1.11.0"
+# Database for the tests of module integration
+# https://mvnrepository.com/artifact/com.h2database/h2 @*
+h2 = "2.6.260"
 # Gradle plugin for PIT (mutation tests), only in module domain
 # https://plugins.gradle.org/plugin/info.solidsoft.pitest @*
 pitest-gradle = "1.19.0"
@@ -49,4 +52,5 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jun
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+h2 = { module = "com.h2database:h2", version.ref = "h2" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

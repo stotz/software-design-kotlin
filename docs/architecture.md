@@ -6,7 +6,7 @@ How the example code is structured and why. The topics themselves are in the [ov
 
 ## Context
 
-The project is a collection of examples, not an application. It has no network, no database and no users of its API. All data is synthetic.
+The project is a collection of examples, not an application. It has no network and no users of its API. Only the tests of `integration` use a database, in memory. All data is synthetic.
 
 ## Modules
 
@@ -16,6 +16,7 @@ The project is a collection of examples, not an application. It has no network, 
 | `patterns-gof` | GoF patterns, one package per pattern | `domain`, `kotlinx-coroutines-core` |
 | `di` | Payment service, its ports and adapters, composition root | `domain` |
 | `concurrency` | Protected state, locks, limits, deadlocks, parallel work, a bounded pool, retry, cache and callbacks, one package per topic | `domain`, `kotlinx-coroutines-core` |
+| `integration` | Transactions, outbox, duplicate check for messages and requests, booking as the example, one package per topic | `domain`. Tests: H2 |
 
 In `patterns-gof`, each pattern package has one subpackage per solution: `classic`, `kotlin`, `coroutines`. Types used by several solutions are in the pattern package itself.
 
@@ -44,12 +45,21 @@ The service knows only the interface. Only the composition root knows the implem
 3. The store saves the payment if its id is new, in one atomic step.
 4. The result is `Accepted` or `Duplicate`.
 
+## Booking in `integration`
+
+1. `OnceOnly` stores the request ID. A repeated request receives the stored answer.
+2. `BookingService` debits the account and writes the event to the outbox, in the same transaction.
+3. `OutboxPublisher` sends the events, one transaction per event, one active instance.
+4. `StatementReceiver` enters the event in the statement. `Inbox` skips duplicates.
+
+Every function that takes part in a transaction receives the `Connection` as a parameter. Diagram and criteria: [specification](spec_integration_outbox.md)
+
 ## Concurrency
 
 - Value objects, strategies, decorators and the service have no mutable state.
 - Whether a payment id is new is decided by the store in one step, not by the service.
 - Classes that are not thread-safe say so in their KDoc: `PaymentOrder` (classic) and `UnprotectedHolder`.
-- In `concurrency`, names that start with `Unsafe` or `unsafe` show a mistake and must not be used.
+- In `concurrency` and `integration`, names that start with `Unsafe` or `unsafe` show a mistake and must not be used.
 
 ## Decisions
 
@@ -64,7 +74,9 @@ The service knows only the interface. Only the composition root knows the implem
 | 2026-12-31 | `BoundedPool` is an example, not a library | It shows the rules for sizing and reviewing. In production HikariCP is used |
 | 2027-01-02 | A time limit inside parallel work is a failure (`WorkCancelled`), not a cancellation | Otherwise a worker ends without a message and its result is missing |
 | 2027-01-02 | `LoadingCache` is an example, not a library | It shows late writes, loading once and expiry. In production Caffeine is used |
-| 2026-12-31 | Mistakes are part of the production code in `concurrency` | Readers find them next to the solution, and tests show their effect |
+| 2027-01-02 | JDBC without framework in `integration` | The boundary of a transaction stays visible in the code |
+| 2027-01-02 | H2 in PostgreSQL mode for tests | Real transactions and locks without Docker. Duplicate key errors are never caught, because PostgreSQL behaves differently there |
+| 2026-12-31 | Mistakes are part of the production code in `concurrency` and `integration` | Readers find them next to the solution, and tests show their effect |
 
 ---
 

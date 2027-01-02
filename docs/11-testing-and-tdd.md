@@ -181,6 +181,20 @@ Each one was built in, and the tests were run. The right column names one test t
 | `LoadingCache`: failure of an older load removes a newer value | `LoadingCacheTest`: failure of an older load does not remove a newer value |
 | `paymentEvents` without `flowOn` | `PaymentFeedTest`: registration does not block a collector with a single thread. **Not detected at first:** `runBlocking` runs other coroutines while it waits and hid the problem |
 | `paymentEvents` does not remove the listener | `PaymentFeedTest`: slow collector receives everything in order |
+
+**Faults set by hand in `integration`**
+
+27 faults, of which 24 were detected at first and all after adding three tests. A selection:
+
+| Fault | Detected by |
+|---|---|
+| Event written before the account is changed | `OutboxPublisherTest`: simultaneous bookings and publishers keep the order of each account |
+| Publisher without lock | The same test, and second publisher does not wait for the first |
+| Message marked before it is sent | `OutboxPublisherTest`: crash before sending delays the message |
+| Messages behind a rejected one overtake it | `OutboxPublisherTest`: released message and the waiting ones keep their order |
+| Debit without checking the balance in the same statement | `BookingServiceTest`: simultaneous bookings do not overdraw the account |
+| No rollback after an `Error` | `TransactionsTest`: error does not rely on closing the connection. **Not detected at first:** H2 rolls back when the connection is closed |
+| Effect or action in a transaction of its own | `InboxTest` and `OnceOnlyTest`: runs in the transaction that stores the message or answer. **Not detected at first:** the result is the same until a crash happens in between |
 | Pool lends one more | `BoundedPoolTest`: never more resources open than allowed and never two users of one |
 | Pool loses the permit at the limit | `BoundedPoolTest`: permit is not lost when the limit expires at the last moment |
 | Pool returns the permit only sometimes | `BoundedPoolTest`: failure while opening returns the permit |

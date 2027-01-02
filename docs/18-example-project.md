@@ -62,7 +62,7 @@ dependencies {
 | `foundations` | Clean code, SOLID | [1](01-foundations.md), [4.1](04-solid-ioc-di.md#41-solid), [15](15-readable-code.md) | 2 |
 | `patterns-posa` | Layers, pipes and filters, broker, reactor | [6](06-patterns.md) | 3 |
 | `concurrency` | Solutions from section [17](17-kotlin-solutions.md), locks and deadlocks | [10](10-concurrency.md), [17](17-kotlin-solutions.md), [19](19-threads-and-coroutines.md) | 3 |
-| `integration` | Outbox, idempotency | [8](08-integration-and-messaging.md), [17](17-kotlin-solutions.md) | 4 |
+| `integration` | Outbox, idempotency. Later saga and versions | [8](08-integration-and-messaging.md), [17](17-kotlin-solutions.md) | 4 |
 | `architecture-tests` | Layer rules | [3.5](03-boundaries-and-coupling.md#35-keeping-boundaries-intact), [17.18](17-kotlin-solutions.md#1718-enforcing-the-rules-in-the-build) | 4 |
 
 ```mermaid
@@ -70,13 +70,12 @@ flowchart LR
     gof["patterns-gof"]:::app --> domain["domain"]:::app
     di["di"]:::app --> domain
     concurrency["concurrency"]:::app --> domain
-    integration["integration"]:::neutral -.-> domain
+    integration["integration"]:::app --> domain
 
     classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef neutral fill:#f1f5f9,stroke:#475569,color:#0f172a
 ```
 
-Green: exists. Grey and dashed: planned. The arrow means "depends on". `foundations`, `patterns-posa` and `architecture-tests` are planned as well, their dependencies are not decided.
+Green: exists. The arrow means "depends on". `foundations`, `patterns-posa` and `architecture-tests` are planned as well, their dependencies are not decided.
 
 Create a module only when its first example is written.
 
@@ -100,8 +99,10 @@ Create a module only when its first example is written.
 | `concurrency` | Retry with a limit | Mistake, coroutines |
 | `concurrency` | Loading once, cache with expiry | Mistake, coroutines |
 | `concurrency` | Payment messages: callback as `Flow` | Mistake, threads and coroutines |
+| `integration` | Booking with outbox, publisher, receiver with duplicate check | Mistake, JDBC |
+| `integration` | Request that is executed only once | JDBC |
 
-Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md), [parallel work and bounded pool](spec_concurrency_parallel_work.md), [retry, loading once, cache and callbacks](spec_concurrency_loading_and_events.md).
+Structure and decisions: [architecture](architecture.md). Requirements: [pilot](spec_patterns_pilot.md), [concurrency](spec_concurrency.md), [parallel work and bounded pool](spec_concurrency_parallel_work.md), [retry, loading once, cache and callbacks](spec_concurrency_loading_and_events.md), [outbox and repeated requests](spec_integration_outbox.md).
 
 ## 18.3 Rules for examples
 

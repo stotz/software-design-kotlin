@@ -193,6 +193,12 @@ The right column is the surprise. The duplicate check is good advice, but on its
 - The outbox needs care: delete or archive sent entries, watch the age of the oldest unsent one, and sound an alarm.
 - The receiver still has to expect duplicates. This cannot be avoided, see [8.3](08-integration-and-messaging.md#83-idempotency).
 
+- **One publisher at a time keeps the order.** It locks one row with `FOR UPDATE SKIP LOCKED`. Other instances find nothing to lock and return. After a crash the lock ends with the connection.
+- **One bad message must not stop everything.** Put it aside with the reason, let other keys continue, and hold back the later messages with the same key.
+- Roll back explicitly, also after an `Error`. What happens to an open transaction when the connection is closed is not defined by JDBC. H2 rolls back and hides the mistake (found by a test).
+
+**Code:** [Outbox.kt](../integration/src/main/kotlin/ch/typedef/design/integration/outbox/Outbox.kt) | [OutboxPublisher.kt](../integration/src/main/kotlin/ch/typedef/design/integration/outbox/OutboxPublisher.kt) | [Transactions.kt](../integration/src/main/kotlin/ch/typedef/design/integration/jdbc/Transactions.kt) | tables in [schema.sql](../integration/src/main/resources/ch/typedef/design/integration/schema.sql)
+
 **Read:** SAPAP ch. 6 for the places where messages get lost, p. 158 for the outbox | [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once) for the receiver
 
 ## 23.5 Keeping the order per key
