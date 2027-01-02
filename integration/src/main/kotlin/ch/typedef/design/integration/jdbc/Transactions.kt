@@ -19,24 +19,14 @@ import javax.sql.DataSource
  */
 class Transactions(private val dataSource: DataSource) {
     /**
-     * Commits after [work], or rolls back if it throws. The isolation level is always read committed: after waiting for
+     * Commits after [work], or rolls back if it throws, also after an `Error`. A failure while rolling back is attached
+     * to the first one. The isolation level is always read committed: after waiting for
      * another transaction, the next statement has to see what that one has stored.
      *
      * @throws SQLException when the database fails. After a failed commit it can be unclear whether the data is stored
      */
-    fun <T> run(work: (Connection) -> T): T =
-        dataSource.connection.use { connection ->
-            connection.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
-            connection.autoCommit = false
-            try {
-                work(connection).also { connection.commit() }
-            } catch (failure: Throwable) { // also an Error, otherwise closing decides what happens to the data
-                try {
-                    connection.rollback()
-                } catch (second: SQLException) {
-                    failure.addSuppressed(second)
-                }
-                throw failure
-            }
+    fun <T> run(work: (Connection) -> T): T = // not inline, a `return` inside work would skip the commit
+        Transaction(dataSource).use { transaction ->
+            work(transaction.connection).also { transaction.commit() }
         }
 }

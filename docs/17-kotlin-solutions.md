@@ -29,6 +29,7 @@ Concrete replacements for the weak spots listed in the [book profiles](book-prof
 | Failure in `async` disappears or stops everything | [17.22](#1722-failures-with-async) |
 | Several workers, one result stream | [17.23](#1723-pipeline-fan-out-and-fan-in) |
 | The fastest of several sources counts | [17.24](#1724-first-answer-wins) |
+| Changes are stored although the work failed | [17.26](#1726-rollback-unless-committed-c-and-kotlin) |
 | Event gets lost between sender and receiver | [17.25](#1725-events-that-must-arrive) |
 
 ## 17.1 Money type
@@ -403,7 +404,7 @@ VALUES (:id)
 ON CONFLICT DO NOTHING
 ```
 
-If no row was inserted, the message is a duplicate and is skipped. The syntax is that of PostgreSQL and SQLite (tested with SQLite). Other databases report a violation of the primary key instead. Do not rely on catching this error and continuing: H2 permits it, PostgreSQL rejects every further statement in the same transaction (the first tested with H2, the second from reading).
+If no row was inserted, the message is a duplicate and is skipped. The syntax is that of PostgreSQL and SQLite (tested with SQLite). Other databases report a violation of the primary key instead. Do not rely on catching this error and continuing: H2 permits it, PostgreSQL rejects every further statement in the same transaction (tested with H2 and PostgreSQL 16).
 
 Steps 1 and 3 belong together in a service that receives and sends. A duplicate check without the outbox loses events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
 
@@ -1077,6 +1078,168 @@ suspend fun <T> firstSuccess(vararg sources: suspend () -> T): T = coroutineScop
 - For a message on a screen, model it as state: the state contains the message, and the screen confirms that it was shown. Then nothing depends on the right moment.
 - `Channel` with `receiveAsFlow()` is fine for exactly one receiver. If the receiver is cancelled between receiving and processing, the element is gone.
 - Bookings, notifications to customers and audit entries belong in a table, see [17.12](#1712-effects-that-must-happen-exactly-once) and [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager).
+
+## 17.26 Rollback unless committed: C++ and Kotlin
+
+**Problem:** Between the first change and the commit, anything can happen: an exception, an early `return`, a forgotten branch. Losing control must never lead to a commit.
+
+**Rule:** Rollback is the normal case, the commit is the explicit exception. In C++ the destructor does this, in Kotlin `close()` together with `use`.
+
+**C++**
+
+```cpp
+class Transaction {
+public:
+    explicit Transaction(Connection& connection) : connection_(connection) {
+        connection_.set_auto_commit(false);
+    }
+
+    ~Transaction() {
+        if (committed_) return;
+        try {
+            connection_.rollback();
+        } catch (const std::exception& e) { // an exception must not leave a destructor
+            std::clog << "Rollback failed: " << e.what() << '\n';
+        }
+    }
+
+    Transaction(const Transaction&) = delete;
+    Transaction& operator=(const Transaction&) = delete;
+
+    void commit() {
+        connection_.commit();
+        committed_ = true; // not reached if the commit fails, then the destructor rolls back
+    }
+
+private:
+    Connection& connection_;
+    bool committed_ = false;
+};
+```
+
+```cpp
+{
+    Transaction transaction(connection);
+    debit(connection, booking);
+    outbox.add(connection, event);
+    transaction.commit(); // not reached: the destructor rolls back
+}
+```
+
+With a smart pointer whose deleter does not delete but rolls back:
+
+```cpp
+struct Rollback {
+    void operator()(Connection* connection) const noexcept {
+        try {
+            connection->rollback();
+        } catch (const std::exception& e) {
+            std::clog << "Rollback failed: " << e.what() << '\n';
+        }
+    }
+};
+```
+
+```cpp
+connection.set_auto_commit(false);
+std::unique_ptr<Connection, Rollback> guard(&connection);
+debit(connection, booking);
+outbox.add(connection, event);
+connection.commit();
+guard.release(); // committed, nothing to roll back any more
+```
+
+**Kotlin**
+
+```kotlin
+class Transaction(dataSource: DataSource) : AutoCloseable {
+    private val open: Connection = dataSource.connection
+    private var finished = false
+
+    init {
+        try {
+            open.autoCommit = false
+        } catch (e: Throwable) {
+            open.use { throw e } // nobody has the object yet, so nobody else can close the connection
+        }
+    }
+
+    val connection: Connection
+        get() {
+            check(!finished) { "Transaction is finished" }
+            return open
+        }
+
+    fun commit() {
+        connection.commit()
+        finished = true // not reached if the commit fails, then close() rolls back
+    }
+
+    override fun close() {
+        open.use {
+            if (!finished) {
+                finished = true
+                it.rollback()
+            }
+        }
+    }
+}
+```
+
+```kotlin
+Transaction(dataSource).use { transaction ->
+    debit(transaction.connection, booking)
+    outbox.add(transaction.connection, event)
+    transaction.commit() // not reached: close() rolls back
+} // close() is called here, no matter how the block is left. See the table below
+```
+
+**Is `close()` guaranteed at the closing brace?** Yes, as long as the program continues to run. `use` is an ordinary function with `try` and `finally` inside.
+
+| How the block is left | `close()` | Result |
+|---|---|---|
+| Last line reached | Called | Committed if `commit()` was called, otherwise rolled back |
+| `return`, `break`, `continue` | Called | The same |
+| Exception, also an `Error` such as `OutOfMemoryError` | Called, then the exception goes on | Rolled back |
+| Interrupt of a waiting thread | Called, because it is an exception | Rolled back |
+| `System.exit()`, process killed, power failure | **Not called** | The database notices the lost connection and rolls back |
+| The block never ends, for example an endless wait | **Not called** | The transaction stays open and keeps its locks. Only a time limit helps |
+| Object created without `use` | **Not called** | The same. The connection is missing until the program ends |
+
+Run by us, except for the power failure and the endless wait. That the database rolls back was tested by ending a process with an open transaction on PostgreSQL 16.
+
+If the network fails, the database may notice the lost connection only much later. Until then the locks remain. Set time limits for idle transactions in the database as well.
+
+**As a function, the usual form in Kotlin**
+
+```kotlin
+fun <T> DataSource.transaction(work: (Connection) -> T): T =
+    Transaction(this).use { transaction ->
+        work(transaction.connection).also { transaction.commit() }
+    }
+```
+
+Nobody can forget `use` or `commit` here. The function is not `inline` on purpose: otherwise a `return` inside the block would skip the commit.
+
+**Code:** [Transaction.kt](../integration/src/main/kotlin/ch/typedef/design/integration/jdbc/Transaction.kt) | [Transactions.kt](../integration/src/main/kotlin/ch/typedef/design/integration/jdbc/Transactions.kt)
+
+| | C++ | Kotlin |
+|---|---|---|
+| Runs at the end of the scope | Always, for local objects | Only with `use`. The compiler does not demand it |
+| Failure while cleaning up | Must not leave the destructor, otherwise the program ends. It can only be logged | Attached to the first exception with `addSuppressed` |
+| Who can forget it | Hardly anybody | Everybody, unless a function hides the class |
+
+**Remember**
+- **Do not commit in a destructor or in `close()`.** A commit can fail, and a destructor cannot report this. It would also have to find out whether it runs because of an exception. And nobody expects that cleaning up stores something.
+- **Switch off auto-commit before the first statement.** JDBC switches it on for new connections. Each statement is then stored at once, and there is nothing left to roll back. With a connection pool, switch it off there, for HikariCP with `autoCommit=false`.
+- **Switching it off is not enough.** What `Connection.close()` does with an open transaction is not defined by JDBC. H2 and PostgreSQL roll back (tested). The manual of Oracle 9i describes an implicit commit, precisely when auto-commit is off. Therefore roll back explicitly.
+- Without auto-commit, reading opens a transaction too. End it as well.
+- In some databases, for example Oracle, statements such as `CREATE` commit on their own.
+- The same form fits everything that has to be undone or released: files with `use`, locks with `withLock`, temporary directories with a small class of your own.
+
+The C++ code was compiled with GCC 13 and Clang 18 as C++17 and run against a connection that records its calls. The Kotlin code was run with H2.
+
+**See:** [23.4](23-workflows-and-events.md#234-publishing-without-losing-events) for the transaction with an outbox
 
 ---
 

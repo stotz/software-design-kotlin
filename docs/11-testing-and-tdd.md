@@ -181,20 +181,6 @@ Each one was built in, and the tests were run. The right column names one test t
 | `LoadingCache`: failure of an older load removes a newer value | `LoadingCacheTest`: failure of an older load does not remove a newer value |
 | `paymentEvents` without `flowOn` | `PaymentFeedTest`: registration does not block a collector with a single thread. **Not detected at first:** `runBlocking` runs other coroutines while it waits and hid the problem |
 | `paymentEvents` does not remove the listener | `PaymentFeedTest`: slow collector receives everything in order |
-
-**Faults set by hand in `integration`**
-
-27 faults, of which 24 were detected at first and all after adding three tests. A selection:
-
-| Fault | Detected by |
-|---|---|
-| Event written before the account is changed | `OutboxPublisherTest`: simultaneous bookings and publishers keep the order of each account |
-| Publisher without lock | The same test, and second publisher does not wait for the first |
-| Message marked before it is sent | `OutboxPublisherTest`: crash before sending delays the message |
-| Messages behind a rejected one overtake it | `OutboxPublisherTest`: released message and the waiting ones keep their order |
-| Debit without checking the balance in the same statement | `BookingServiceTest`: simultaneous bookings do not overdraw the account |
-| No rollback after an `Error` | `TransactionsTest`: error does not rely on closing the connection. **Not detected at first:** H2 rolls back when the connection is closed |
-| Effect or action in a transaction of its own | `InboxTest` and `OnceOnlyTest`: runs in the transaction that stores the message or answer. **Not detected at first:** the result is the same until a crash happens in between |
 | Pool lends one more | `BoundedPoolTest`: never more resources open than allowed and never two users of one |
 | Pool loses the permit at the limit | `BoundedPoolTest`: permit is not lost when the limit expires at the last moment |
 | Pool returns the permit only sometimes | `BoundedPoolTest`: failure while opening returns the permit |
@@ -210,6 +196,24 @@ Each one was built in, and the tests were run. The right column names one test t
 | Closed pool serves callers that were waiting | `BoundedPoolTest`: closed pool rejects callers that are waiting |
 | Pool accepts a limit of zero | `BoundedPoolTest`: limit must be positive |
 | Pool does not check its size | None. The behavior stays the same, because `Semaphore` checks it too |
+
+**Faults set by hand in `integration`**
+
+27 faults, of which 24 were detected at first and all after adding three tests. A selection:
+
+| Fault | Detected by |
+|---|---|
+| Event written before the account is changed | `OutboxPublisherTest`: simultaneous bookings and publishers keep the order of each account |
+| Publisher without lock | The same test, and second publisher does not wait for the first |
+| Message marked before it is sent | `OutboxPublisherTest`: crash before sending delays the message |
+| Messages behind a rejected one overtake it | `OutboxPublisherTest`: released message and the waiting ones keep their order |
+| Debit without checking the balance in the same statement | `BookingServiceTest`: simultaneous bookings do not overdraw the account |
+| No rollback after an `Error` | `TransactionsTest`: error does not rely on closing the connection. **Not detected at first:** H2 rolls back when the connection is closed |
+| Effect or action in a transaction of its own | `InboxTest` and `OnceOnlyTest`: runs in the transaction that stores the message or answer. **Not detected at first:** the result is the same until a crash happens in between |
+| Duplicate key caught, and continued in the same transaction | `OnceOnlyTest`: repeated request receives the stored answer. **Not detected with H2 alone**, see below |
+| Lock timeout of PostgreSQL not recognized | `OnceOnlyTest`: lock timeout of PostgreSQL is recognized by its state |
+
+**A test database that is more tolerant than the real one hides mistakes.** H2 continues after a duplicate key, PostgreSQL accepts only a rollback. The tests therefore wrap H2 and are as strict as PostgreSQL in this point, see `strict` in [TestSupport.kt](../integration/src/test/kotlin/ch/typedef/design/integration/TestSupport.kt). On 2027-01-02 the 54 tests of that day also passed with PostgreSQL 16.16, without a change to the production code. Before using such code in production, repeat this with the real database.
 
 **What repeating them showed:** the first fault was not detected when the computer was busy, although it had been before. The test relied on 100 threads colliding by chance. A second test now makes 40,000 small debits and compares the sum. It found the fault in 6 of 6 runs under load.
 

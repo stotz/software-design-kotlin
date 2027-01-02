@@ -2,7 +2,9 @@ package ch.typedef.design.integration.request
 
 import ch.typedef.design.integration.TestDatabase
 import ch.typedef.design.integration.inParallel
+import ch.typedef.design.integration.jdbc.Transactions
 import ch.typedef.design.integration.jdbc.query
+import ch.typedef.design.integration.proxy
 import ch.typedef.design.integration.withThreads
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -11,6 +13,7 @@ import java.sql.SQLException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -106,6 +109,22 @@ class OnceOnlyTest {
                 assertThat(first.get(10, TimeUnit.SECONDS)).isEqualTo(Outcome.Answer("answer 1", repeated = false))
             }
         }
+    }
+
+    /** H2 throws an `SQLTimeoutException`, the driver of PostgreSQL a general exception with this state. */
+    @Test
+    fun `lock timeout of PostgreSQL is recognized by its state`() {
+        val locked =
+            proxy<DataSource> { _, _ ->
+                val connection = database.dataSource.connection
+                proxy<Connection> { method, arguments ->
+                    if (method.name == "prepareStatement") throw SQLException("lock timeout", "55P03")
+                    method.invoke(connection, *arguments)
+                }
+            }
+
+        assertThat(OnceOnly(Transactions(locked)).handle(key, body, ::action)).isEqualTo(Outcome.StillRunning)
+        assertThat(runs).hasValue(0)
     }
 
     @Test

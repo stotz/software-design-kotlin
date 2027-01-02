@@ -10,7 +10,13 @@ import ch.typedef.design.integration.outbox.Broker
 import ch.typedef.design.integration.outbox.OutboxMessage
 import org.h2.jdbcx.JdbcDataSource
 import org.h2.tools.RunScript
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
 import java.math.BigDecimal
+import java.sql.Connection
+import java.sql.PreparedStatement
+import java.sql.SQLException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -23,6 +29,7 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import javax.sql.DataSource
 
 /** The program ends at this point. An `Error`, so that nobody catches it by mistake. */
 internal class Crash : Error("crash")
@@ -35,20 +42,72 @@ internal fun booking(payment: String, account: String, amount: String) =
 
 internal fun message(key: String, payload: String) = OutboxMessage(UUID.randomUUID(), key, "Test", payload)
 
+/** Creates an object for the interface [T] that forwards every call to [call]. */
+internal inline fun <reified T> proxy(crossinline call: (Method, Array<out Any?>) -> Any?): T =
+    Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, arguments ->
+        try {
+            call(method, arguments ?: emptyArray())
+        } catch (e: InvocationTargetException) {
+            throw e.targetException // the original exception and not the one of the reflection
+        }
+    } as T
+
+/**
+ * As strict as PostgreSQL: after a failed statement, the transaction accepts only a rollback. H2 alone would continue,
+ * and hide code that catches a duplicate key and goes on.
+ */
+private fun strict(dataSource: DataSource): DataSource =
+    proxy { method, arguments ->
+        val connection = method.invoke(dataSource, *arguments)
+        if (connection is Connection) strict(connection) else connection
+    }
+
+private fun strict(connection: Connection): Connection {
+    var failed = false
+
+    fun checkUsable() {
+        if (failed) throw SQLException("Transaction has failed, only a rollback is possible", "25P02")
+    }
+
+    fun run(call: () -> Any?): Any? {
+        checkUsable()
+        return try {
+            call()
+        } catch (e: InvocationTargetException) {
+            failed = true
+            throw e
+        }
+    }
+
+    return proxy { method, arguments ->
+        when (method.name) {
+            "prepareStatement" -> {
+                val statement = run { method.invoke(connection, *arguments) }
+                proxy<PreparedStatement> { inner, values -> run { inner.invoke(statement, *values) } }
+            }
+            "commit" -> run { method.invoke(connection, *arguments) }
+            "rollback" -> method.invoke(connection, *arguments).also { failed = false }
+            else -> method.invoke(connection, *arguments)
+        }
+    }
+}
+
 /**
  * An empty database in memory with the tables of the module. It exists until [close].
  *
  * @param lockTimeoutMillis how long a transaction waits for another one
  */
 internal class TestDatabase(lockTimeoutMillis: Int = 10_000) : AutoCloseable {
-    val dataSource =
+    private val h2 =
         JdbcDataSource().apply {
             val options = "MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
             setURL("jdbc:h2:mem:${UUID.randomUUID()};$options;LOCK_TIMEOUT=$lockTimeoutMillis")
         }
 
     /** H2 deletes the database when its last connection is closed. */
-    private val keepAlive = dataSource.connection
+    private val keepAlive = h2.connection
+
+    val dataSource: DataSource = strict(h2)
 
     val transactions = Transactions(dataSource)
 

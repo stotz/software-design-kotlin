@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Implemented. Approved on 2027-01-02. AC-33 still has to be confirmed by a build
+- Status: Implemented. Approved and built on 2027-01-02
 - Repositories: `software-design-kotlin`, new module `integration` (first step)
 
 ## Goal
@@ -21,7 +21,7 @@ A prototype with H2 2.6.260 has confirmed the core of each solution before the a
 - no saga, no versions with `ETag`. Both are the next step of this module
 - no reading of the database log (change data capture). It is named as an alternative
 - no scheduler. Who calls the publisher regularly is up to the application
-- no proof for PostgreSQL. The SQL is chosen to fit both, but is run only with H2
+- no PostgreSQL in the build. The SQL is chosen to fit both. The tests were run once with PostgreSQL 16, see [11.8](11-testing-and-tdd.md#118-mutation-tests)
 
 ## Acceptance criteria
 
@@ -123,7 +123,7 @@ The tables are in one file, `schema.sql`, with a comment for every key and index
 
 - **One transaction, passed on visibly.** Every function that takes part receives the `Connection`. Whoever reads the code sees what belongs together. Frameworks hide this in an annotation.
 - **Insert first, then decide.** `INSERT ... ON CONFLICT DO NOTHING` returns 0 or 1. If another transaction is inserting the same key, the database waits until it is decided: after a commit the result is 0, after a rollback 1 (tested).
-- **No catching of the duplicate key error.** H2 continues in the same transaction afterwards (tested). PostgreSQL does not, it rejects every further statement until the rollback (documented behavior, not run by us). Such code passes every test with H2 and fails in production.
+- **No catching of the duplicate key error.** H2 continues in the same transaction afterwards (tested). PostgreSQL does not, it rejects every further statement until the rollback (tested with PostgreSQL 16). Such code passes every test with H2 and fails in production.
 - **One publisher at a time.** It locks one row in the table `publisher` with `FOR UPDATE SKIP LOCKED`. The lock ends with the connection, so nobody has to clean up after a crash. Any number of instances may run, one of them works.
 - **One transaction per event.** After a crash at most one event is sent twice. With a whole batch per transaction it would be the whole batch.
 - **Update the business row first, then write the event.** The lock on the account row puts the bookings of one account in order, and the numbers in the outbox follow. The other way round, the numbers can be in the wrong order (tested).
@@ -163,7 +163,7 @@ H2 runs in memory with `MODE=PostgreSQL`, one database per test, and a lock time
 |---|---|
 | AC-1 | `TransactionsTest`: successful work, exception and error, failed commit |
 | AC-2 | `TransactionsTest`: failure while rolling back does not replace the first one |
-| AC-3 | `TransactionsTest`: connection is closed, isolation level does not depend on the default |
+| AC-3 | `TransactionsTest`: connection is closed, auto-commit is off before the first statement, isolation level does not depend on the default |
 | AC-4 | `BookingServiceTest`: stored together, failure after the booking, event that cannot be stored |
 | AC-5 | `BookingServiceTest`: whole balance can be used but not more |
 | AC-6 | `BookingServiceTest`: unsafe version loses the event in a crash |

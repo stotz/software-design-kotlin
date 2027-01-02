@@ -2,11 +2,9 @@ package ch.typedef.design.integration.jdbc
 
 import ch.typedef.design.integration.Crash
 import ch.typedef.design.integration.TestDatabase
+import ch.typedef.design.integration.proxy
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
-import java.lang.reflect.InvocationTargetException
-import java.lang.reflect.Method
-import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.SQLException
 import javax.sql.DataSource
@@ -101,6 +99,74 @@ class TransactionsTest {
         assertThat(level).isEqualTo(Connection.TRANSACTION_READ_COMMITTED)
     }
 
+    @Test
+    fun `auto-commit is off before the first statement`() {
+        val recorded = RecordingDataSource(database.dataSource)
+
+        val autoCommit = Transactions(recorded.dataSource).run { insert(it); it.autoCommit }
+
+        assertThat(autoCommit).isFalse()
+        assertThat(recorded.calls).containsSubsequence("setAutoCommit", "prepareStatement", "commit")
+    }
+
+    @Test
+    fun `connection is closed when it cannot be prepared`() {
+        val recorded = RecordingDataSource(database.dataSource, failingMethod = "setAutoCommit")
+
+        assertFailsWith<SQLException> { Transactions(recorded.dataSource).run { insert(it) } }
+
+        assertThat(recorded.calls).endsWith("close").doesNotContain("prepareStatement")
+    }
+
+    @Test
+    fun `closing without commit rolls back`() {
+        Transaction(database.dataSource).use { insert(it.connection) }
+
+        assertThat(database.count("account")).isZero()
+    }
+
+    @Test
+    fun `leaving early without commit rolls back`() {
+        fun insertAndLeave(leave: Boolean) {
+            Transaction(database.dataSource).use {
+                insert(it.connection)
+                if (leave) return
+                it.commit()
+            }
+        }
+
+        insertAndLeave(leave = true)
+
+        assertThat(database.count("account")).isZero()
+    }
+
+    @Test
+    fun `nothing can be changed after the commit`() {
+        Transaction(database.dataSource).use {
+            insert(it.connection)
+            it.commit()
+
+            assertFailsWith<IllegalStateException> { it.connection }
+        }
+
+        assertThat(database.count("account")).isEqualTo(1)
+    }
+
+    /** The tests use H2, but must find code that works only there. */
+    @Test
+    fun `test database accepts nothing but a rollback after a failure`() {
+        val duplicate = "INSERT INTO publisher (id) VALUES (1)"
+
+        database.transactions.run { connection ->
+            assertFailsWith<SQLException> { connection.update(duplicate) }
+            val second = assertFailsWith<SQLException> { connection.query("SELECT id FROM publisher") { } }
+            assertThat(second.sqlState).isEqualTo("25P02")
+            connection.rollback()
+
+            assertThat(connection.query("SELECT id FROM publisher") { it.getInt(1) }).containsExactly(1)
+        }
+    }
+
     /** Passes everything on, notes the calls on the connection, and lets one method fail before it takes effect. */
     private class RecordingDataSource(
         real: DataSource,
@@ -118,16 +184,5 @@ class TransactionsTest {
                     method.invoke(connection, *arguments)
                 }
             }
-
-        private inline fun <reified T> proxy(
-            crossinline call: (Method, Array<out Any?>) -> Any?,
-        ): T =
-            Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, arguments ->
-                try {
-                    call(method, arguments ?: emptyArray())
-                } catch (e: InvocationTargetException) {
-                    throw e.targetException
-                }
-            } as T
     }
 }

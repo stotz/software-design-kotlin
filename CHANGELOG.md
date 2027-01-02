@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Profiles of *API Security in Action*, *API Design Patterns* and *Think Distributed Systems*
 - Third step of `concurrency` with its specification: retry with a limit, loading a value only once, a cache that keeps no old values, and a callback interface as `Flow`
 - Module `integration` with its specification: outbox with order per key, receiver that skips duplicates, and requests that are executed only once. Tested with H2
+- Rollback unless committed, compared in C++ and Kotlin, with the rules for auto-commit
 - Kinds of tests, test doubles, golden master, properties, and how to test a singleton and other patterns
 - Kotlin instead of Lombok
 - Mutation tests with PIT in `domain` (`./gradlew :domain:pitest`), with an explanation of the output, and a list of the faults set by hand in `concurrency`

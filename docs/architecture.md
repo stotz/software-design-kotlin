@@ -75,7 +75,7 @@ Every function that takes part in a transaction receives the `Connection` as a p
 | 2027-01-02 | A time limit inside parallel work is a failure (`WorkCancelled`), not a cancellation | Otherwise a worker ends without a message and its result is missing |
 | 2027-01-02 | `LoadingCache` is an example, not a library | It shows late writes, loading once and expiry. In production Caffeine is used |
 | 2027-01-02 | JDBC without framework in `integration` | The boundary of a transaction stays visible in the code |
-| 2027-01-02 | H2 in PostgreSQL mode for tests | Real transactions and locks without Docker. Duplicate key errors are never caught, because PostgreSQL behaves differently there |
+| 2027-01-02 | H2 in PostgreSQL mode for tests | Real transactions and locks without Docker. Duplicate key errors are never caught, because PostgreSQL behaves differently there. A wrapper makes the tests as strict |
 | 2026-12-31 | Mistakes are part of the production code in `concurrency` and `integration` | Readers find them next to the solution, and tests show their effect |
 
 ---

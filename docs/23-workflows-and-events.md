@@ -195,7 +195,7 @@ The right column is the surprise. The duplicate check is good advice, but on its
 
 - **One publisher at a time keeps the order.** It locks one row with `FOR UPDATE SKIP LOCKED`. Other instances find nothing to lock and return. After a crash the lock ends with the connection.
 - **One bad message must not stop everything.** Put it aside with the reason, let other keys continue, and hold back the later messages with the same key.
-- Roll back explicitly, also after an `Error`. What happens to an open transaction when the connection is closed is not defined by JDBC. H2 rolls back and hides the mistake (found by a test).
+- Switch off auto-commit before the first statement, and roll back explicitly after every failure, also after an `Error`. One without the other is not enough, see [17.26](17-kotlin-solutions.md#1726-rollback-unless-committed-c-and-kotlin).
 
 **Code:** [Outbox.kt](../integration/src/main/kotlin/ch/typedef/design/integration/outbox/Outbox.kt) | [OutboxPublisher.kt](../integration/src/main/kotlin/ch/typedef/design/integration/outbox/OutboxPublisher.kt) | [Transactions.kt](../integration/src/main/kotlin/ch/typedef/design/integration/jdbc/Transactions.kt) | tables in [schema.sql](../integration/src/main/resources/ch/typedef/design/integration/schema.sql)
 

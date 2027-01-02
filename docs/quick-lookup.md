@@ -52,6 +52,7 @@
 | What belongs in an audit log? | see [24.6](24-security-and-recovery.md#246-audit-log) |
 | How do I protect the build? | see [24.7](24-security-and-recovery.md#247-does-production-run-what-was-reviewed) |
 | May I roll back after a security fix? | see [24.8](24-security-and-recovery.md#248-rollback-and-its-limit) |
+| How do I make sure that a failure never commits? | see [17.26](17-kotlin-solutions.md#1726-rollback-unless-committed-c-and-kotlin) |
 | How do I publish an event without losing it? | see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events) |
 | A request arrived twice. What now? | see [25.2](25-secure-and-reliable-apis.md#252-the-same-request-twice) |
 | How do I stop two people overwriting each other? | see [25.3](25-secure-and-reliable-apis.md#253-changes-that-overwrite-others) |

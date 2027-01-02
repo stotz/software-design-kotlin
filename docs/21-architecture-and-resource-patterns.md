@@ -68,6 +68,7 @@ class SqlPaymentStore(private val insert: (String) -> Unit) : PaymentStore {
 
 **Remember**
 - Keep the cause. Translating without it destroys the only trace.
+- In PostgreSQL, a transaction accepts only a rollback after a duplicate key. The class above is therefore only for an insert in a transaction of its own. If more follows, use `ON CONFLICT DO NOTHING`, see [17.12](17-kotlin-solutions.md#1712-effects-that-must-happen-exactly-once).
 - A layer that only passes calls through can go. POSA1 allows skipping layers (relaxed layers) and warns that maintainability suffers. If you allow it, let a test check the rule, see [17.18](17-kotlin-solutions.md#1718-enforcing-the-rules-in-the-build).
 
 **See:** [13.1](13-errors-stability-security.md#131-error-handling)
