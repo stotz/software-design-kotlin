@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Secure and reliable APIs for public, partner, app, browser and internal use: repeated requests, versions, long operations, lists, tokens, OAuth 2 as of RFC 9700, signed links, foreign addresses, webhooks and limits
 - Profiles of *API Security in Action*, *API Design Patterns* and *Think Distributed Systems*
 - Third step of `concurrency` with its specification: retry with a limit, loading a value only once, a cache that keeps no old values, and a callback interface as `Flow`
+- Specification of the module `integration`: outbox, duplicate messages and repeated requests (draft)
 - Kinds of tests, test doubles, golden master, properties, and how to test a singleton and other patterns
 - Kotlin instead of Lombok
 - Mutation tests with PIT in `domain` (`./gradlew :domain:pitest`), with an explanation of the output, and a list of the faults set by hand in `concurrency`

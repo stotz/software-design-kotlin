@@ -188,6 +188,8 @@ The right column is the surprise. The duplicate check is good advice, but on its
 **Remember**
 - Duplicate check and outbox belong together, in the same transaction. One without the other leaves a gap.
 - Only keep "persistent queue, acknowledge at the end, wait for the broker's confirmation" from the chapter. That part is right, and the outbox job needs it too.
+- **The job must not remember the last number it has read.** Numbers are given when an entry is written, not when it is committed. If number 2 is committed before number 1, a job that continues after 2 never sees 1 (tested with H2). Mark each entry as sent instead.
+- **Change the business row first, then write the entry.** The lock on the row puts changes to the same account or document in order, and the numbers follow. The other way round, the older state can be published last (tested).
 - The outbox needs care: delete or archive sent entries, watch the age of the oldest unsent one, and sound an alarm.
 - The receiver still has to expect duplicates. This cannot be avoided, see [8.3](08-integration-and-messaging.md#83-idempotency).
 

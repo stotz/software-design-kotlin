@@ -2,7 +2,7 @@
 
 [Project](../README.md) | [Overview](README.md)
 
-- Status: Implemented. Approved on 2027-01-02. AC-35 still has to be confirmed by a build
+- Status: Implemented. Approved and built on 2027-01-02
 - Repositories: `software-design-kotlin`, module `concurrency` (third step after [spec_concurrency_parallel_work](spec_concurrency_parallel_work.md))
 
 ## Goal

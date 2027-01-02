@@ -403,7 +403,7 @@ VALUES (:id)
 ON CONFLICT DO NOTHING
 ```
 
-If no row was inserted, the message is a duplicate and is skipped. The syntax is that of PostgreSQL and SQLite (tested with SQLite). Other databases report a violation of the primary key instead.
+If no row was inserted, the message is a duplicate and is skipped. The syntax is that of PostgreSQL and SQLite (tested with SQLite). Other databases report a violation of the primary key instead. Do not rely on catching this error and continuing: H2 permits it, PostgreSQL rejects every further statement in the same transaction (the first tested with H2, the second from reading).
 
 Steps 1 and 3 belong together in a service that receives and sends. A duplicate check without the outbox loses events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
 
