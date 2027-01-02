@@ -164,12 +164,18 @@ class SingleFlight<K : Any, V>(
             throw IllegalStateException("Loading $key was cancelled", e)
         }
     }
+
+    /** Call after the value has changed at its source. The next caller loads again. */
+    fun forget(key: K) {
+        running.remove(key)
+    }
 }
 ```
 
 **Remember**
 - This only merges simultaneous requests. For storing values, combine it with a cache and fill the cache inside `load`.
 - A failure is not kept. The next call loads again.
+- **Whoever asks after a change may still join a load that began before it**, and gets the old value (tested). If that matters, for example for a blocked account, call `forget` after the change.
 - **Cancellation of somebody else must become a normal failure.** If the scope has ended, or `load` runs into its own `withTimeout`, `await` throws a `CancellationException`. A caller that passes it on ends without any message, although nobody cancelled it (tested).
 - Removing the entry in a `finally` inside `async` is not enough: if the scope has ended, the block never starts, and the entry stays forever.
 - For the cache itself, for example Caffeine, set `maximumSize` and `expireAfterWrite` instead of soft references.
@@ -190,21 +196,39 @@ suspend fun <T> suspendRunCatching(block: suspend () -> T): Result<T> =
     }
 ```
 
-The same function solves the callback problem. The callback runs outside the `try`, so an exception inside it does not trigger a second call:
+**Remember**
+- A timeout from `withTimeout` is also a `CancellationException` and is passed on here. If a timeout is an expected result, use `withTimeoutOrNull`.
+- **A time limit inside a worker is dangerous.** `launch` and `async` treat every `CancellationException` as a regular end. The worker disappears, nobody gets a message, and the item is missing. With ten items, one of which ran into its limit, nine results arrived and the program reported success (tested).
+
+Work that is handed to another coroutine therefore needs a clear distinction: was I cancelled, or has the work failed?
+
+```kotlin
+class WorkCancelled(cause: CancellationException) : RuntimeException("Work was cancelled: ${cause.message}", cause)
+
+suspend fun <T> attempt(block: suspend () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive() // the caller itself was cancelled
+        Result.failure(if (e is CancellationException) WorkCancelled(e) else e)
+    }
+```
+
+[17.9](#179-retry-with-a-limit), [17.10](#1710-bounded-processing) and [17.22](#1722-failures-with-async) to [17.24](#1724-first-answer-wins) use it. **Code:** [Attempt.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/Attempt.kt)
+
+**Callback:** `attempt` also solves the callback problem. The callback runs outside the `try`, so an exception inside it does not trigger a second call:
 
 ```kotlin
 fun <T> CoroutineScope.launchWithCallback(
     callback: (Result<T>) -> Unit,
     body: suspend () -> T,
 ): Job = launch {
-    val result = suspendRunCatching { body() }
+    val result = attempt(body)
     callback(result) // outside the try: called at most once
 }
 ```
 
-**Remember**
-- A timeout from `withTimeout` is also a `CancellationException` and is passed on here. If a timeout is an expected result, use `withTimeoutOrNull`.
-- After a cancellation the callback is not called. Document this for the caller.
+After a cancellation of the coroutine itself the callback is not called. Document this for the caller.
 
 ## 17.8 Callback API as Flow
 
@@ -244,23 +268,20 @@ suspend fun <T> retryWithBackoff(
     require(initialDelay.isPositive() && maxDelay >= initialDelay) { "Wrong delays: $initialDelay, $maxDelay" }
     var backoff = initialDelay
     repeat(maxAttempts - 1) {
-        try {
-            return block()
-        } catch (e: Exception) {
-            currentCoroutineContext().ensureActive() // our own cancellation ends the retries
-            if (!isTransient(e)) throw e
-        }
+        attempt(block) // our own cancellation ends the retries, see 17.7
+            .onSuccess { return it }
+            .onFailure { if (it !is Exception || !isTransient(it)) throw it }
         delay(backoff * Random.nextDouble(0.5, 1.0)) // jitter
         backoff = minOf(backoff * 2, maxDelay)
     }
-    return block() // last attempt, its exception reaches the caller
+    return attempt(block).getOrThrow() // last attempt, its exception reaches the caller
 }
 ```
 
 **Remember**
 - Retry only operations that are idempotent (see [8.3](08-integration-and-messaging.md#83-idempotency)). After a timeout it is unknown whether a payment was executed.
 - `isTransient` should accept connection errors and HTTP 503, never validation errors.
-- A `withTimeout` inside `block` reaches `isTransient` as `TimeoutCancellationException`, so it can be retried. Passing on every `CancellationException` would end the retries at the first timeout (tested).
+- A `withTimeout` inside `block` reaches `isTransient` as `WorkCancelled` from [17.7](#177-catching-errors-in-suspending-code), so it can be retried. Passing on every `CancellationException` would end the retries at the first timeout. And if the last attempt ran into its limit, a surrounding `launch` would end without any message (both tested).
 - Retry at one level only. Nested retries multiply.
 
 ## 17.10 Bounded processing
@@ -282,7 +303,7 @@ suspend fun <T> processAll(
             try { source.collect { queue.send(it) } } finally { queue.close() } // send waits when full
         }
         repeat(workers) {
-            launch { for (item in queue) handle(item) }
+            launch { for (item in queue) attempt { handle(item) }.getOrThrow() } // attempt: see 17.7
         }
     }
 }
@@ -915,7 +936,7 @@ suspend fun <T> optional(block: suspend () -> T): T? =
 
 suspend fun <A, B> required(first: suspend () -> A, second: suspend () -> B): Pair<A, B?> =
     coroutineScope {
-        val a = async { first() }
+        val a = async { attempt(first).getOrThrow() } // a time limit inside is a failure, see 17.7
         val b = async { optional(second) }
         a.await() to b.await()
     }
@@ -924,7 +945,7 @@ suspend fun <A, B> required(first: suspend () -> A, second: suspend () -> B): Pa
 **Code:** [AccountPage.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/AccountPage.kt) with the mistake next to it | [Attempt.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/Attempt.kt)
 
 **Remember**
-- Use `launch` if there is no result. A failure in `launch` is never silent.
+- Use `launch` if there is no result. A failure in `launch` is not silent, with one exception: a time limit inside, see [17.7](#177-catching-errors-in-suspending-code).
 - `null` hides the reason. Log it, or return a result type if the caller has to distinguish.
 - `optional` also turns a time limit inside `block` into `null`. `suspendRunCatching` in [17.7](#177-catching-errors-in-suspending-code) passes it on. Choose deliberately.
 - `withTimeout` inside the `try`: the exception can be caught and the coroutine stays active. `withTimeout` around a function that swallows cancellation: the function continues with wrong data until it suspends again (tested).
@@ -945,7 +966,7 @@ fun <T, R> Flow<T>.mapParallel(workers: Int, transform: suspend (T) -> R): Flow<
     return channelFlow {
         val work = source.produceIn(this)                    // closes when the source ends
         repeat(workers) {
-            launch { for (item in work) send(transform(item)) } // fan-out and fan-in
+            launch { for (item in work) send(attempt { transform(item) }.getOrThrow()) } // fan-out and fan-in
         }
     }                                                        // closes when all workers have finished
 }
@@ -969,6 +990,7 @@ suspend fun importAll(
 |---|---|
 | Order | Results arrive in the order of completion. Carry a number or key if the order matters |
 | Failure in one item | Stops everything and reaches the collector |
+| One item exceeds its own time limit | The same, as `WorkCancelled`. Without `attempt` from [17.7](#177-catching-errors-in-suspending-code) the item was missing without a message |
 | Collector ends early, for example `take(3)` | Source and workers are cancelled |
 | Slow collector | Workers wait, the source waits. The buffers are limited: with the default size, 152 elements had been taken from an endless source when 20 were processed |
 
@@ -1006,15 +1028,9 @@ suspend fun <T> firstSuccess(vararg sources: suspend () -> T): T = coroutineScop
     failures.filter { it !== first }.forEach(first::addSuppressed) // an exception must not suppress itself
     throw first
 }
-
-private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
-    try {
-        Result.success(block())
-    } catch (e: Exception) {
-        currentCoroutineContext().ensureActive()
-        Result.failure(e)
-    }
 ```
+
+`attempt` is the function from [17.7](#177-catching-errors-in-suspending-code).
 
 **Code:** [FirstSuccess.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/parallel/FirstSuccess.kt) with the mistake next to it
 

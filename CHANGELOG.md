@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Profiles of *Software Architecture Patterns, Antipatterns, and Pitfalls* and *Building Secure and Reliable Systems*
 - Secure and reliable APIs for public, partner, app, browser and internal use: repeated requests, versions, long operations, lists, tokens, OAuth 2 as of RFC 9700, signed links, foreign addresses, webhooks and limits
 - Profiles of *API Security in Action*, *API Design Patterns* and *Think Distributed Systems*
+- Specification of the third step of `concurrency`: retry, loading once, cache and callbacks (draft)
 - Kinds of tests, test doubles, golden master, properties, and how to test a singleton and other patterns
 - Kotlin instead of Lombok
 - Mutation tests with PIT in `domain` (`./gradlew :domain:pitest`), with an explanation of the output, and a list of the faults set by hand in `concurrency`
@@ -45,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - `transfer` and `DailyLimit.reserve` reject amounts that are not positive. A negative transfer moved money backwards without checking the balance
+- `mapParallel`, `loadPage` and `firstSuccess`: a time limit inside the work is reported as `WorkCancelled`. `mapParallel` left out the item without a message. The same in the examples for bounded processing, retry and order per key
 - `OwnedAccount`: callers that give up no longer leave a reply attached to the owner
 - Examples in the documentation: missing checks of arguments, cancellation that ended callers silently, time limits that ended the retries, a callback flow that blocked its own collector, external processes that waited for input, left children behind or hid their output, and XML with forbidden characters
 

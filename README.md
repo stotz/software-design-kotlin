@@ -150,6 +150,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Specification: pilot](docs/spec_patterns_pilot.md)
 - [Specification: module concurrency](docs/spec_concurrency.md)
 - [Specification: parallel work and bounded pool](docs/spec_concurrency_parallel_work.md)
+- [Specification: retry, loading once, cache and callbacks](docs/spec_concurrency_loading_and_events.md) (draft)
 - [Changelog](CHANGELOG.md)
 
 ---

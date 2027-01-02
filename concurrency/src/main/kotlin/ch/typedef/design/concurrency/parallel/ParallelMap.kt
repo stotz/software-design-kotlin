@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
  *
  * @param workers highest number of items processed at the same time
  * @throws IllegalArgumentException when [workers] is not positive
+ * @throws WorkCancelled while collecting, when [transform] exceeds its own time limit
  */
 fun <T, R> Flow<T>.mapParallel(
     workers: Int,
@@ -32,7 +33,7 @@ fun <T, R> Flow<T>.mapParallel(
     return channelFlow {
         val work = source.produceIn(this) // closes when the source ends
         repeat(workers) {
-            launch { for (item in work) send(transform(item)) }
+            launch { for (item in work) send(attempt { transform(item) }.getOrThrow()) }
         }
     } // closes when all workers have finished
 }

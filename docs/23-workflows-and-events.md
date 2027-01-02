@@ -213,14 +213,14 @@ suspend fun <T, K : Any> Flow<T>.handleInOrder(
     require(waitingPerWorker >= 0) { "Number of waiting elements must not be negative: $waitingPerWorker" }
     coroutineScope {
         val lanes = List(workers) { Channel<T>(waitingPerWorker) }
-        lanes.forEach { lane -> launch { for (element in lane) handle(element) } }
+        lanes.forEach { lane -> launch { for (element in lane) attempt { handle(element) }.getOrThrow() } }
         collect { element -> lanes[Math.floorMod(key(element).hashCode(), workers)].send(element) }
         lanes.forEach { it.close() }
     }
 }
 ```
 
-An exception in `handle` ends all workers and the collecting, and reaches the caller. A full lane slows down the source.
+An exception in `handle` ends all workers and the collecting, and reaches the caller. So does a time limit inside `handle`, thanks to `attempt` from [17.7](17-kotlin-solutions.md#177-catching-errors-in-suspending-code). Without it the worker ended silently, and its lane was never emptied again. A full lane slows down the source.
 
 **Tested:** 200 keys with 50 elements each on 8 workers with random delays, every key in order. Failure of one worker with full lanes, ends without hanging.
 

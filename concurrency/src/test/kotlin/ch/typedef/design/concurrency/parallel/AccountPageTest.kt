@@ -77,6 +77,13 @@ class AccountPageTest {
     }
 
     @Test
+    fun `time limit of the balance is a failure and not a cancellation`() = runTest {
+        assertFailsWith<WorkCancelled> {
+            loadPage({ withTimeout(50.milliseconds) { awaitCancellation() } }, { rate })
+        }
+    }
+
+    @Test
     fun `cancelled caller gets no page and no reason`() = runTest {
         val seen = mutableListOf<Any>()
         val caller = launch { seen += loadPage({ chf("100.00") }, { awaitCancellation() }, { seen += it }) }

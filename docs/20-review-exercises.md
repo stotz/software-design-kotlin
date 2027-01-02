@@ -239,7 +239,7 @@ suspend fun checkAll(ids: List<String>, check: suspend (String) -> Boolean): Int
         work.close()
     }
     val workers = List(4) {
-        launch { for (id in work) results.send(check(id)) }
+        launch { for (id in work) results.send(attempt { check(id) }.getOrThrow()) }
     }
     launch {
         workers.joinAll()
@@ -250,6 +250,8 @@ suspend fun checkAll(ids: List<String>, check: suspend (String) -> Boolean): Int
     valid
 }
 ```
+
+**A second mistake, easily missed:** If `check` runs into a time limit of its own, the worker ends without a message, and the number is too low. `attempt` from [17.7](17-kotlin-solutions.md#177-catching-errors-in-suspending-code) turns this into a failure.
 
 **Remember:** With one sender, the sender closes. With several senders, close after all of them have finished. Shorter and with nothing to close by hand: [17.23](17-kotlin-solutions.md#1723-pipeline-fan-out-and-fan-in).
 

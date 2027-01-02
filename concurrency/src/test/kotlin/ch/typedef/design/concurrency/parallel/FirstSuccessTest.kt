@@ -1,13 +1,16 @@
 package ch.typedef.design.concurrency.parallel
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.assertj.core.api.Assertions.assertThat
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirstSuccessTest {
@@ -51,6 +54,13 @@ class FirstSuccessTest {
 
         assertThat(failure.original()).isSameAs(shared)
         assertThat(shared.suppressed).isEmpty()
+    }
+
+    @Test
+    fun `time limits of all sources are a failure and not a cancellation`() = runTest {
+        val slow: suspend () -> String = { withTimeout(50.milliseconds) { awaitCancellation() } }
+
+        assertFailsWith<WorkCancelled> { firstSuccess(slow, slow) }
     }
 
     @Test

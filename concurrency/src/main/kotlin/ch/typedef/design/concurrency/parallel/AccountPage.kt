@@ -25,7 +25,7 @@ data class AccountPage(val balance: Money, val rate: BigDecimal?)
  * **Read:** `docs/17-kotlin-solutions.md`, section 17.22.
  *
  * @param onMissingRate receives the reason when the rate is missing, for example for the log
- * @throws Exception the failure of [balance]
+ * @throws Exception the failure of [balance], [WorkCancelled] if it exceeds its own time limit
  */
 suspend fun loadPage(
     balance: suspend () -> Money,
@@ -33,7 +33,7 @@ suspend fun loadPage(
     onMissingRate: (Throwable) -> Unit = {},
 ): AccountPage =
     coroutineScope {
-        val required = async { balance() }
+        val required = async { attempt(balance).getOrThrow() }
         val optional = async { attempt(rate).onFailure(onMissingRate).getOrNull() }
         AccountPage(required.await(), optional.await())
     }

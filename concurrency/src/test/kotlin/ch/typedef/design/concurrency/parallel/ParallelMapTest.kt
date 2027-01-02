@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
@@ -49,6 +50,16 @@ class ParallelMapTest {
         }.toList()
 
         assertThat(highest).isEqualTo(10)
+    }
+
+    // with the cancellation passed on, the worker ended silently and item 5 was missing
+    @Test
+    fun `time limit of one item reaches the collector`() = runTest {
+        assertFailsWith<WorkCancelled> {
+            (1..10).asFlow()
+                .mapParallel(3) { if (it == 5) withTimeout(1.seconds) { awaitCancellation() } else it }
+                .toList()
+        }
     }
 
     @Test

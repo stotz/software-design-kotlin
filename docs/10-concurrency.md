@@ -49,6 +49,7 @@
 **Cancellation and exceptions**
 - Cancellation is cooperative. Long loops without suspension need `ensureActive()` or `yield()`.
 - Never swallow `CancellationException`. A generic `catch (e: Exception)` and the standard `runCatching` both do this around suspending code.
+- A time limit inside `launch` is a `CancellationException` too. The coroutine ends without a message, and its work is missing in the result. Turn it into a normal failure, see [17.7](17-kotlin-solutions.md#177-catching-errors-in-suspending-code).
 - `async` reports a failure to `await` and to its scope. In a `supervisorScope` it disappears if nobody calls `await`, see [17.22](17-kotlin-solutions.md#1722-failures-with-async).
 - `try`/`catch` around `launch` catches nothing from inside the coroutine. Catch inside it or around `coroutineScope`.
 - Suspending cleanup in `finally` needs `withContext(NonCancellable)`.
