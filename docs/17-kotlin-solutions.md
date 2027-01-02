@@ -46,10 +46,11 @@ data class Money private constructor(val amount: BigDecimal, val currency: Curre
 
     companion object {
         // Rejects amounts with too many decimals instead of rounding silently
-        fun of(amount: String, currency: Currency): Money = Money(
-            BigDecimal(amount).setScale(currency.defaultFractionDigits, RoundingMode.UNNECESSARY),
-            currency,
-        )
+        fun of(amount: String, currency: Currency): Money {
+            val digits = currency.defaultFractionDigits
+            require(digits >= 0) { "$currency has no amounts" } // pseudo currencies such as XXX report -1
+            return Money(BigDecimal(amount).setScale(digits, RoundingMode.UNNECESSARY), currency)
+        }
     }
 }
 
@@ -59,7 +60,7 @@ fun Iterable<Money>.sum(currency: Currency): Money = fold(Money.of("0", currency
 
 **Why it works:** Every amount has the scale of its currency, so `equals` and `hashCode` are reliable. The private constructor together with `@ConsistentCopyVisibility` leaves `of` as the only way in. Mixed currencies fail immediately.
 
-**Limit:** Interest and exchange rates need more decimals. Calculate them with `BigDecimal` and round once, with an explicit rule, when creating `Money`. Pseudo currencies such as `XXX` report -1 decimals and have to be rejected explicitly.
+**Limit:** Interest and exchange rates need more decimals. Calculate them with `BigDecimal` and round once, with an explicit rule, when creating `Money`. Without the check for pseudo currencies, 10 `XXX` became `1E+1` (tested).
 
 **Code:** [Money.kt](../domain/src/main/kotlin/ch/typedef/design/domain/Money.kt) with rounding, comparison and the check for pseudo currencies
 
@@ -120,11 +121,14 @@ class Registry<T> {
 class Account(private var balance: Long, private val limits: LimitService) {
     private val mutex = Mutex()
 
-    suspend fun debit(amount: Long): Boolean = mutex.withLock {
-        if (balance < amount) return@withLock false
-        limits.check(amount) // suspends, the lock stays held
-        balance -= amount
-        true
+    suspend fun debit(amount: Long): Boolean {
+        require(amount > 0) { "Amount must be positive: $amount" } // a negative debit would be a credit
+        return mutex.withLock {
+            if (balance < amount) return@withLock false
+            limits.check(amount) // suspends, the lock stays held. Throws if the limit is exceeded
+            balance -= amount
+            true
+        }
     }
 }
 ```
@@ -134,7 +138,7 @@ class Account(private var balance: Long, private val limits: LimitService) {
 ```sql
 UPDATE account
 SET balance = balance - :amount
-WHERE id = :id AND balance >= :amount
+WHERE id = :id AND balance >= :amount AND :amount > 0
 ```
 
 **Code:** [MutexAccount.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/MutexAccount.kt)
@@ -150,18 +154,24 @@ class SingleFlight<K : Any, V>(
 ) {
     private val running = ConcurrentHashMap<K, Deferred<V>>()
 
-    suspend fun get(key: K): V =
-        running.computeIfAbsent(key) {
-            scope.async(start = CoroutineStart.LAZY) {
-                try { load(key) } finally { running.remove(key) }
-            }
-        }.await()
+    suspend fun get(key: K): V {
+        val call = running.computeIfAbsent(key) { scope.async(start = CoroutineStart.LAZY) { load(key) } }
+        call.invokeOnCompletion { running.remove(key, call) } // also runs if the scope has already ended
+        try {
+            return call.await()
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive() // the caller itself was cancelled
+            throw IllegalStateException("Loading $key was cancelled", e)
+        }
+    }
 }
 ```
 
 **Remember**
 - This only merges simultaneous requests. For storing values, combine it with a cache and fill the cache inside `load`.
 - A failure is not kept. The next call loads again.
+- **Cancellation of somebody else must become a normal failure.** If the scope has ended, or `load` runs into its own `withTimeout`, `await` throws a `CancellationException`. A caller that passes it on ends without any message, although nobody cancelled it (tested).
+- Removing the entry in a `finally` inside `async` is not enough: if the scope has ended, the block never starts, and the entry stays forever.
 - For the cache itself, for example Caffeine, set `maximumSize` and `expireAfterWrite` instead of soft references.
 - For non-suspending code, `ConcurrentHashMap.computeIfAbsent` is enough.
 
@@ -211,10 +221,12 @@ fun events(api: Api): Flow<String> = callbackFlow {
     }
     api.register(listener)
     awaitClose { api.unregister(listener) }
-}
+}.flowOn(Dispatchers.IO) // the collector keeps its own thread
 ```
 
 **Remember:** `trySendBlocking` blocks the thread of the callback. If that thread must not be blocked, choose deliberately: `conflate()` if only the latest value counts, otherwise a persistent queue.
+
+**Without `flowOn`:** Some interfaces deliver stored values already during `register`. If collector and registration share one thread, `trySendBlocking` waits for a collector that cannot run. With a single thread and 500 values the program stood still (tested). The same happens if the callback itself arrives on the thread of the collector, for example the thread of a user interface. Then collect on another one.
 
 ## 17.9 Retry with a limit
 
@@ -228,14 +240,14 @@ suspend fun <T> retryWithBackoff(
     isTransient: (Exception) -> Boolean,
     block: suspend () -> T,
 ): T {
-    require(maxAttempts >= 1)
+    require(maxAttempts >= 1) { "At least one attempt is needed: $maxAttempts" }
+    require(initialDelay.isPositive() && maxDelay >= initialDelay) { "Wrong delays: $initialDelay, $maxDelay" }
     var backoff = initialDelay
     repeat(maxAttempts - 1) {
         try {
             return block()
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive() // our own cancellation ends the retries
             if (!isTransient(e)) throw e
         }
         delay(backoff * Random.nextDouble(0.5, 1.0)) // jitter
@@ -248,6 +260,7 @@ suspend fun <T> retryWithBackoff(
 **Remember**
 - Retry only operations that are idempotent (see [8.3](08-integration-and-messaging.md#83-idempotency)). After a timeout it is unknown whether a payment was executed.
 - `isTransient` should accept connection errors and HTTP 503, never validation errors.
+- A `withTimeout` inside `block` reaches `isTransient` as `TimeoutCancellationException`, so it can be retried. Passing on every `CancellationException` would end the retries at the first timeout (tested).
 - Retry at one level only. Nested retries multiply.
 
 ## 17.10 Bounded processing
@@ -260,13 +273,17 @@ suspend fun <T> processAll(
     workers: Int = 8,
     capacity: Int = 100,
     handle: suspend (T) -> Unit,
-) = coroutineScope {
-    val queue = Channel<T>(capacity)
-    launch {
-        try { source.collect { queue.send(it) } } finally { queue.close() } // send waits when full
-    }
-    repeat(workers) {
-        launch { for (item in queue) handle(item) }
+) {
+    require(workers > 0) { "At least one worker is needed: $workers" } // with 0 it would wait forever
+    require(capacity >= 0) { "Wrong capacity: $capacity" } // -1 means CONFLATED and drops elements
+    coroutineScope {
+        val queue = Channel<T>(capacity)
+        launch {
+            try { source.collect { queue.send(it) } } finally { queue.close() } // send waits when full
+        }
+        repeat(workers) {
+            launch { for (item in queue) handle(item) }
+        }
     }
 }
 ```
@@ -281,10 +298,13 @@ suspend fun <T> processAll(
 **Problem:** `Runtime.exec` with a concatenated string splits arguments at spaces and returns before the process ends.
 
 ```kotlin
-class ProcessRunner(maxParallel: Int) {
+data class ProcessResult(val exitCode: Int, val output: String)
+
+class ProcessRunner(maxParallel: Int, private val charset: Charset = Charsets.UTF_8) {
     private val dispatcher = Dispatchers.IO.limitedParallelism(maxParallel)
 
-    suspend fun run(command: List<String>, timeout: Duration): String =
+    /** Throws [IllegalStateException] after [timeout]. The caller decides what an exit code means. */
+    suspend fun run(command: List<String>, timeout: Duration): ProcessResult =
         withContext(dispatcher) {
             val output = Files.createTempFile("process", ".log")
             try {
@@ -293,23 +313,40 @@ class ProcessRunner(maxParallel: Int) {
                     .redirectOutput(output.toFile()) // a full pipe cannot block the process
                     .start()
                 try {
+                    process.outputStream.close() // no input. A program that reads does not wait for it
                     val finished = runInterruptible {
                         process.waitFor(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                     }
                     check(finished) { "Timeout after $timeout" }
-                    check(process.exitValue() == 0) { "Exit code ${process.exitValue()}" }
-                    Files.readString(output)
+                    // Replaces invalid bytes. Files.readString would throw
+                    ProcessResult(process.exitValue(), String(Files.readAllBytes(output), charset))
                 } finally {
-                    process.destroyForcibly() // no effect if it has already ended
+                    endAll(process)
                 }
             } finally {
                 Files.deleteIfExists(output)
             }
         }
+
+    private fun endAll(process: Process) {
+        // Collect the children first. They are not found any more once the parent has ended
+        val all = process.descendants().toList() + process.toHandle()
+        all.forEach { it.destroyForcibly() }
+        // Windows does not delete a file that is still open, so wait for the end
+        CompletableFuture.allOf(*all.map { it.onExit() }.toTypedArray())
+            .completeOnTimeout(null, 5, TimeUnit.SECONDS)
+            .join()
+    }
 }
 ```
 
-**Why it works:** The limit now applies to running processes, because the call waits. Timeout and cancellation both end the process (tested). Child processes started by the command are not ended.
+**Why it works:** The limit now applies to running processes, because the call waits. Timeout and cancellation both end the process and its children (tested on Linux).
+
+**Remember**
+- The output belongs to the result, also when the exit code is not 0. It usually contains the reason.
+- Programs on Windows often write in the code page of the console, not in UTF-8. Pass the right `charset`.
+- If the command ends normally and leaves a child in the background, that child goes on running.
+- The output goes to a file without a size limit. For programs that write a lot, check the free space.
 
 ## 17.12 Effects that must happen exactly once
 
@@ -327,6 +364,8 @@ ON CONFLICT DO NOTHING
 ```
 
 If no row was inserted, the message is a duplicate and is skipped. The syntax is that of PostgreSQL and SQLite (tested with SQLite). Other databases report a violation of the primary key instead.
+
+Steps 1 and 3 belong together in a service that receives and sends. A duplicate check without the outbox loses events, see [23.4](23-workflows-and-events.md#234-publishing-without-losing-events).
 
 **Read:** [8.3](08-integration-and-messaging.md#83-idempotency) and [8.4](08-integration-and-messaging.md#84-outbox-saga-process-manager) for the background
 
@@ -361,7 +400,7 @@ fun Customer.apply(patch: CustomerPatch) =
 @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
 fun send(to: String): String = send(to, urgent = false)
 
-fun send(to: String, urgent: Boolean = false): String = TODO()
+fun send(to: String, urgent: Boolean = false): String = if (urgent) "express to $to" else "to $to"
 ```
 
 **Why it works:** Old clients still find the old signature, new code sees only the new function.
@@ -392,7 +431,12 @@ class PaymentRequest(
 **Problem:** A name such as `Meier & Co` in a string template produces invalid XML, and foreign input can add elements.
 
 ```kotlin
+/** XML 1.0 has no way to write most control characters, not even escaped. */
+private fun isXmlCharacter(c: Int): Boolean =
+    c == 0x9 || c == 0xA || c == 0xD || c in 0x20..0xD7FF || c in 0xE000..0xFFFD || c in 0x10000..0x10FFFF
+
 fun partyXml(name: String): String {
+    require(name.codePoints().allMatch(::isXmlCharacter)) { "Name contains a character that XML does not allow" }
     val out = StringWriter()
     val xml = XMLOutputFactory.newInstance().createXMLStreamWriter(out)
     xml.writeStartElement("Nm")
@@ -403,7 +447,7 @@ fun partyXml(name: String): String {
 }
 ```
 
-**Remember:** For payment messages, generate classes from the schema and validate the result against the XSD before sending. The writer only guarantees correct escaping, not a valid message.
+**Remember:** For payment messages, generate classes from the schema and validate the result against the XSD before sending. The writer only escapes. It writes a control character without complaint, and the receiver rejects the whole file (tested), hence the check.
 
 ## 17.17 Change listeners and contracts
 
@@ -481,12 +525,19 @@ class LimitedSender(
     private val limit: BigDecimal,
 ) : PaymentSender by inner {
     override fun send(amount: BigDecimal) {
-        require(amount <= limit) { "Limit exceeded" }
+        requireAllowed(amount)
         inner.send(amount)
     }
 
     // Without this override, sendAll would run inside "inner" and skip the limit
-    override fun sendAll(amounts: List<BigDecimal>) = amounts.forEach { send(it) }
+    override fun sendAll(amounts: List<BigDecimal>) {
+        amounts.forEach(::requireAllowed) // all of them first, otherwise half of the batch is already sent
+        inner.sendAll(amounts)
+    }
+
+    private fun requireAllowed(amount: BigDecimal) {
+        require(amount.signum() > 0 && amount <= limit) { "Amount is not positive or exceeds the limit" }
+    }
 }
 ```
 
@@ -817,6 +868,7 @@ class OrderStatus {
 | Unsubscribing | By hand, easily forgotten | Ends with the scope |
 | Late observer | Misses the current state | Receives it immediately |
 
+- `changeTo` accepts every change, also back from executed to entered. Which changes are allowed is the job of the State pattern in [17.19](#1719-gof-patterns-in-short-form).
 - `StateFlow` is wrong if every change counts, for example for an audit log or bookings. Use a channel, or a table if nothing may be lost.
 - The classic form remains good for a synchronous reaction within the same transaction, and for Java callers.
 

@@ -54,11 +54,7 @@ class OwnedAccount(scope: CoroutineScope, initial: Money) {
     }
 
     /** Returns the current balance. It can have changed as soon as the caller uses it. */
-    suspend fun balance(): Money {
-        val reply = CompletableDeferred<Money>(parent = owner)
-        commands.send(Read(reply))
-        return reply.await()
-    }
+    suspend fun balance(): Money = ask { Read(it) }
 
     /**
      * Debits [amount] if the balance covers it. Returns whether it was debited.
@@ -69,10 +65,19 @@ class OwnedAccount(scope: CoroutineScope, initial: Money) {
     suspend fun debit(amount: Money): Boolean {
         requirePositive(amount)
         require(amount.currency == currency) { "Currencies differ: $currency and ${amount.currency}" }
+        return ask { Debit(amount, it) }
+    }
+
+    /** Sends a command and waits for the reply. */
+    private suspend fun <T> ask(command: (CompletableDeferred<T>) -> Command): T {
         // As a child of the owner, the reply is cancelled together with it
-        val reply = CompletableDeferred<Boolean>(parent = owner)
-        commands.send(Debit(amount, reply))
-        return reply.await()
+        val reply = CompletableDeferred<T>(parent = owner)
+        try {
+            commands.send(command(reply))
+            return reply.await()
+        } finally {
+            reply.cancel() // no effect after a reply. Otherwise it would stay attached to the owner
+        }
     }
 
     private companion object {

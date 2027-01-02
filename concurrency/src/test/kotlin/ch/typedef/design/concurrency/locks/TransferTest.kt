@@ -31,6 +31,13 @@ class TransferTest {
             .hasMessage("Transfer needs two different accounts: A")
     }
 
+    // A negative amount would move money from b to a without checking the balance of b
+    @Test
+    fun `transfer of a negative amount is rejected`() {
+        assertThatThrownBy { transfer(a, b, chf("-1.00")) }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(listOf(a.balance, b.balance)).containsExactly(chf("1000.00"), chf("500.00"))
+    }
+
     @Test
     fun `failed transfer changes nothing and releases the locks`() {
         val foreign = LockedAccount("C", eur("0.00"))

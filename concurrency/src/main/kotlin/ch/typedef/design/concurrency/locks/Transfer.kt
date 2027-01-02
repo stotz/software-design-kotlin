@@ -1,5 +1,6 @@
 package ch.typedef.design.concurrency.locks
 
+import ch.typedef.design.concurrency.state.requirePositive
 import ch.typedef.design.domain.Money
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -33,10 +34,12 @@ class LockedAccount(val id: String, initial: Money) {
  *
  * **Read:** `docs/19-threads-and-coroutines.md`, section 19.5 | JCIP ch. 10.
  *
- * @throws IllegalArgumentException when both accounts have the same id, or the currencies differ
+ * @throws IllegalArgumentException when both accounts have the same id, [amount] is not positive, or the currencies
+ * differ
  */
 fun transfer(from: LockedAccount, to: LockedAccount, amount: Money): Boolean {
     requireDifferent(from, to)
+    requirePositive(amount)
     val (first, second) = if (from.id < to.id) from to to else to to from
     return first.lock.withLock {
         second.lock.withLock { move(from, to, amount) }
@@ -61,6 +64,7 @@ fun unsafeTransfer(
     afterFirstLock: () -> Unit = {},
 ): Boolean {
     requireDifferent(from, to)
+    requirePositive(amount)
     from.lock.lockInterruptibly()
     try {
         afterFirstLock()

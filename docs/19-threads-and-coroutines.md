@@ -132,22 +132,42 @@ If a connection pool sets the limit already, a second semaphore is unnecessary.
 **One owner** (tested with 100 senders and 100,000 bookings)
 
 ```kotlin
-sealed interface Command
-data class Book(val amount: Long) : Command
-data class Read(val reply: CompletableDeferred<Long>) : Command
+class Ledger(scope: CoroutineScope) {
+    private sealed interface Command
+    private class Book(val amount: Long) : Command
+    private class Read(val reply: CompletableDeferred<Long>) : Command
 
-fun CoroutineScope.ledger(input: ReceiveChannel<Command>) = launch {
-    var balance = 0L // only this coroutine touches it
-    for (command in input) when (command) {
-        is Book -> balance += command.amount
-        is Read -> command.reply.complete(balance)
+    private val commands = Channel<Command>(64) // limited, so that fast senders have to wait
+
+    private val owner = scope.launch {
+        var balance = 0L // only this coroutine touches it
+        for (command in commands) when (command) {
+            is Book -> balance += command.amount
+            is Read -> command.reply.complete(balance)
+        }
+    }
+
+    init {
+        owner.invokeOnCompletion { commands.cancel() } // nobody waits for a place any more
+    }
+
+    suspend fun book(amount: Long) = commands.send(Book(amount))
+
+    suspend fun balance(): Long {
+        val reply = CompletableDeferred<Long>(parent = owner) // ends together with the owner
+        try {
+            commands.send(Read(reply))
+            return reply.await()
+        } finally {
+            reply.cancel() // no effect after a reply. Otherwise it would stay attached to the owner
+        }
     }
 }
 ```
 
-- Give the channel a limited capacity, so that fast senders have to wait.
 - The owner must not send to itself, and two owners must not wait for each other: with full channels, both stop.
-- **Think about the end of the owner.** In the short form above, a caller waits forever if the owner is cancelled before it replies. Two things are needed (tested): create the reply with `CompletableDeferred(parent = owner)`, and cancel the channel when the owner ends. Otherwise callers hang while waiting for the reply or for a place in the queue.
+- **Think about the end of the owner.** Three things are needed (tested): the reply is a child of the owner, the channel is cancelled when the owner ends, and a caller that gives up cancels its reply. Without the first two, callers wait forever. Without the third, each cancelled caller leaves an object behind.
+- `book` returns when the command is in the queue, not when it is booked. If the owner is cancelled, waiting commands are lost.
 - An exception in the owner ends it for everyone. Check the arguments before sending.
 
 **Code:** the same account in three protected forms with one common test: [synchronized](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/SynchronizedAccount.kt) | [Mutex](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/MutexAccount.kt) | [one owner](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/OwnedAccount.kt). The mistake: [UnsafeAccount.kt](../concurrency/src/main/kotlin/ch/typedef/design/concurrency/state/UnsafeAccount.kt)
@@ -186,13 +206,17 @@ class Account(val id: String, var balance: Long) {
     val lock = ReentrantLock() // protects balance
 }
 
-fun transfer(from: Account, to: Account, amount: Long) {
+/** Returns false if the balance does not cover the amount. */
+fun transfer(from: Account, to: Account, amount: Long): Boolean {
     require(from.id != to.id) { "Same account" }
+    require(amount > 0) { "Amount must be positive: $amount" } // otherwise the money flows backwards
     val (first, second) = if (from.id < to.id) from to to else to to from
-    first.lock.withLock {
+    return first.lock.withLock {
         second.lock.withLock {
+            if (from.balance < amount) return false // checked under the lock. withLock releases both
             from.balance -= amount
             to.balance += amount
+            true
         }
     }
 }

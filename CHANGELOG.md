@@ -35,6 +35,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Profile of *Kotlin Design Patterns and Best Practices*
 - Dependencies `kotlinx-coroutines-core` and `kotlinx-coroutines-test` 1.11.0, only in `patterns-gof` and `concurrency`
 
+### Changed
+
+- The Gradle distribution is checked against its SHA-256 when it is downloaded
+
+### Fixed
+
+- `transfer` and `DailyLimit.reserve` reject amounts that are not positive. A negative transfer moved money backwards without checking the balance
+- `OwnedAccount`: callers that give up no longer leave a reply attached to the owner
+- Examples in the documentation: missing checks of arguments, cancellation that ended callers silently, time limits that ended the retries, a callback flow that blocked its own collector, external processes that waited for input, left children behind or hid their output, and XML with forbidden characters
+
 ### Removed
 
 - Generated `Greeter` examples

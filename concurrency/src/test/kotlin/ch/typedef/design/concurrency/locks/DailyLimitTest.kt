@@ -28,6 +28,16 @@ class DailyLimitTest {
         assertThat(limit.remaining()).isEqualTo(chf("40.00"))
     }
 
+    // A negative amount would raise the limit
+    @Test
+    fun `negative amount is rejected`() = runTest {
+        val limit = DailyLimit(chf("100.00"))
+
+        assertThat(runCatching { limit.reserve(chf("-1.00")) }.exceptionOrNull())
+            .isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(limit.remaining()).isEqualTo(chf("100.00"))
+    }
+
     @Test
     fun `reading the rest does not block the next call`() = runTest {
         val limit = DailyLimit(chf("100.00"))

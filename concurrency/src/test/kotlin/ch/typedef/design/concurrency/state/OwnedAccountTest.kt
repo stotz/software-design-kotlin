@@ -71,4 +71,21 @@ class OwnedAccountTest : AccountContractTest() {
 
         assertThat(caller.isCancelled).isTrue()
     }
+
+    // 64 commands fit into the queue, so some callers give up while they wait for a place
+    @Test
+    fun `callers that give up leave nothing behind`() = runTest {
+        // The owner never runs, because nobody runs its scheduler
+        val ownerJob = SupervisorJob()
+        val ownerScope = CoroutineScope(ownerJob + StandardTestDispatcher(TestCoroutineScheduler()))
+        val account = OwnedAccount(ownerScope, chf("1.00"))
+        val callers = List(100) { launch { account.balance() } }
+        runCurrent()
+
+        callers.forEach { it.cancel() }
+        runCurrent()
+
+        assertThat(ownerJob.children.single().children.count()).isZero()
+        ownerJob.cancel()
+    }
 }

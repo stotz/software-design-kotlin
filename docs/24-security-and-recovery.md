@@ -222,7 +222,7 @@ object AuditChain {
 |---|---|---|
 | Source | Can a change reach the main branch without review? | Branch protection, also for administrators |
 | Dependencies | Is the library the same as last time? | Fixed versions. `gradle/verification-metadata.xml` with SHA-256, created with `./gradlew --write-verification-metadata sha256 help` |
-| Build tool | Is it the real Gradle? | `distributionSha256Sum` in `gradle-wrapper.properties` |
+| Build tool | Is it the real Gradle? | `distributionSha256Sum` in `gradle-wrapper.properties`. Compare `gradle-wrapper.jar` with the [official list](https://gradle.org/release-checksums/) too, it is a program in the repository |
 | Build | Built on a laptop? | Only the build server builds what is delivered |
 | Build scripts | Can a pull request read the signing key? | Keys only in the release job, which does not run unreviewed code |
 | Artifact | From which commit does this file come? | Signed record with hash of the artifact, repository and commit |

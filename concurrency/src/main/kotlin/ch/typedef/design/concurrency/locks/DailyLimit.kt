@@ -1,5 +1,6 @@
 package ch.typedef.design.concurrency.locks
 
+import ch.typedef.design.concurrency.state.requirePositive
 import ch.typedef.design.domain.Money
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,13 +22,20 @@ class DailyLimit(private val limit: Money) {
     /** Returns the amount that is still available today. */
     suspend fun remaining(): Money = mutex.withLock { remainingLocked() }
 
-    /** Reserves [amount] if it is still available. Returns whether it was reserved. */
-    suspend fun reserve(amount: Money): Boolean = mutex.withLock {
-        if (amount > remainingLocked()) {
-            false
-        } else {
-            used += amount
-            true
+    /**
+     * Reserves [amount] if it is still available. Returns whether it was reserved.
+     *
+     * @throws IllegalArgumentException when [amount] is not positive or has another currency
+     */
+    suspend fun reserve(amount: Money): Boolean {
+        requirePositive(amount)
+        return mutex.withLock {
+            if (amount > remainingLocked()) {
+                false
+            } else {
+                used += amount
+                true
+            }
         }
     }
 
@@ -52,12 +60,15 @@ class UnsafeDailyLimit(private val limit: Money) {
     suspend fun remaining(): Money = mutex.withLock { limit - used }
 
     /** Waits forever. */
-    suspend fun reserve(amount: Money): Boolean = mutex.withLock {
-        if (amount > remaining()) {
-            false
-        } else {
-            used += amount
-            true
+    suspend fun reserve(amount: Money): Boolean {
+        requirePositive(amount)
+        return mutex.withLock {
+            if (amount > remaining()) {
+                false
+            } else {
+                used += amount
+                true
+            }
         }
     }
 }
