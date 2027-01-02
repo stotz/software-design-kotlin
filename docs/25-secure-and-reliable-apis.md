@@ -162,6 +162,7 @@ class Pages {
 - Require the version for everything people edit. HTTP 428 says that it is missing.
 - For a single value that is counted, use the operation instead of the result: "add 5" and not "set to 105".
 - 25.2 and 25.3 solve different problems. The ID recognizes my own repetition, the version recognizes other people's changes. An order needs the first, a document the second, a changed order both.
+- With a version alone, a client that repeats its own successful change after a lost answer learns "changed" (tested), and the user sees a conflict with themselves. With a request ID it receives the first answer.
 
 **Read:** ApiSec p. 506-509 | SQL form in [19.7](19-threads-and-coroutines.md#197-distributed-deadlocks)
 

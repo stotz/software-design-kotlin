@@ -56,7 +56,7 @@ interface SagaStore {
 sealed interface StepResult {
     data object Done : StepResult
 
-    /** A definite no. The step has changed nothing. */
+    /** A definite no. The step has changed nothing, and answers the same for this key from now on. */
     data class Rejected(val reason: String) : StepResult
 }
 
@@ -145,6 +145,7 @@ class Saga(
 **Tested:** A crash after the effect of every single step, before the progress was stored, both forwards and while undoing. After the restart each effect exists exactly once or is undone exactly once. An exception after the effect has the same result.
 
 **Remember**
+- **The service must remember a "no" as well, not only its successes.** A first attempt is stuck on its way, the second is rejected because the account is not covered, and the saga is undone. Then money arrives, and after it the first attempt. If the "no" was not stored under the key, the step is executed now, and nobody undoes it (tested). [OnceOnly.kt](../integration/src/main/kotlin/ch/typedef/design/integration/request/OnceOnly.kt) stores every answer.
 - The step names become part of the key. They must be unique within a saga, and must not change while sagas are running.
 - A failed step is not undone automatically after the last attempt. Its state is unknown, and undoing something that never happened can be as wrong as leaving it. This is where a person decides, with a list of open cases and an alarm.
 - Several instances may advance the same saga. The version lets only one of them store its result. The keys make the repeated call harmless.

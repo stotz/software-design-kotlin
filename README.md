@@ -153,6 +153,7 @@ Entry point: [documentation overview](docs/README.md)
 - [Specification: parallel work and bounded pool](docs/spec_concurrency_parallel_work.md)
 - [Specification: retry, loading once, cache and callbacks](docs/spec_concurrency_loading_and_events.md)
 - [Specification: outbox, duplicate messages and repeated requests](docs/spec_integration_outbox.md)
+- [Specification: stored saga and versions](docs/spec_integration_saga_and_versions.md) (draft)
 - [Changelog](CHANGELOG.md)
 
 ---

@@ -54,6 +54,7 @@ Book short names such as `LDDD` or `APoSD` are listed in the [book index](book-i
 - [Module concurrency, parallel work and bounded pool](spec_concurrency_parallel_work.md)
 - [Module concurrency, retry, loading once, cache and callbacks](spec_concurrency_loading_and_events.md)
 - [Module integration, outbox, duplicate messages and repeated requests](spec_integration_outbox.md)
+- [Module integration, stored saga and versions](spec_integration_saga_and_versions.md) (draft)
 
 ## Template for new entries
 
